@@ -99,7 +99,7 @@ function product(){
 }
 const categories=['Một kỳ nghỉ','Một món đồ','Mục tiêu học tập','Quỹ dự phòng','Dịp đặc biệt','Mục tiêu khác']
 const ultraGoals=[
- {cat:3,label:'Quỹ dự phòng'},
+ {cat:8,label:'Mua nhà'},
  {cat:2,label:'Giáo dục - Học phí cho con'},
  {cat:6,label:'Mua ô tô, thiết bị giá trị lớn'},
  {cat:7,label:'Sửa nhà'},
@@ -137,11 +137,13 @@ function drawGoalIcon(bg,art){
 }
 
 const ultraGoalIcons={
- // Emergency fund
- 3:drawGoalIcon('#f5f1ff',`<path fill="white" d="M32 14q9 6 17 7v12q0 13-17 22-17-9-17-22V21q8-1 17-7Z"/>
- <path fill="#9874df" stroke="none" d="M32 19q6 4 13 5v9q0 10-13 17-13-7-13-17v-9q7-1 13-5Z"/>
- <path stroke="white" stroke-width="2.6" d="m25 33 5 5 9-10"/>
- <circle cx="47" cy="45" r="10" fill="#ffcf65"/><path d="M50 41h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-4m3-10v2m0 8v2"/>`),
+ // Home purchase
+ 8:drawGoalIcon('#f5f1ff',`<path fill="white" d="M16 32v18h31V32L31.5 19Z"/>
+ <path fill="#9874df" d="M10 32 31.5 13 53 32l-3 4-18.5-16L13 36Z"/>
+ <path fill="#9874df" stroke="none" d="M21 49V35h10v14Z"/>
+ <circle cx="28.5" cy="42" r="1" fill="white" stroke="none"/>
+ <path fill="#ffcf65" d="M44 46a8 8 0 1 1 4 4l-8 8h-6v-5h4v-4h3Z"/>
+ <circle cx="53" cy="40" r="2" fill="white"/>`),
  // Tuition
  2:drawGoalIcon('#eef8ff',`<path fill="white" d="M49 43H23a5 5 0 0 0 0 10h26q-3-5 0-10Z"/>
  <path stroke="#17aafa" stroke-width="2" d="M23 48h19"/>
@@ -316,7 +318,7 @@ function calendarNy(d,isAn=false){
 }
 
 
-const suggestions=[['Nhật Bản','Châu Âu','Hàn Quốc','Mỹ','Phú Quốc','Đà Lạt'],['Laptop','Điện thoại'],['Học phí','Ngoại ngữ'],['Quỹ khẩn cấp'],['Sinh nhật','Đám cưới'],[],['Mua ô tô','Mua thiết bị'],['Sửa nhà','Sửa bếp']]
+const suggestions=[['Nhật Bản','Châu Âu','Hàn Quốc','Mỹ','Phú Quốc','Đà Lạt'],['Laptop','Điện thoại'],['Học phí','Ngoại ngữ'],['Quỹ khẩn cấp'],['Sinh nhật','Đám cưới'],[],['Mua ô tô','Mua thiết bị'],['Sửa nhà','Sửa bếp'],['Mua nhà','Mua căn hộ']]
 const saved=[]
 let a
 let reviewEdit=null
