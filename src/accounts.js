@@ -212,8 +212,8 @@ function oldEdit(change){
  if(!change&&a.ultra){
   const {lost,need,debt}=statusNy(a.contributions)
   const n=a.contributions.length
-  const hint=lost||n>Math.min(a.term,24)&&!need?'':need?'Tháng '+n+' còn cần '+money(need)+(debt?', gồm '+money(debt)+' góp bù.':'.'):'Tháng '+n+' đã đủ. Gửi thêm lúc này không tính cho tháng sau.'
-  return sheet('Gửi thêm ngay','<p>'+hint+'</p>'+amount(lost?0:need,'')+btn('Xác nhận','applyOld(false)'))
+  const hint=!lost&&need?'<p>Tháng '+n+' còn cần '+money(need)+(debt?', gồm '+money(debt)+' góp bù.':'.')+'</p>':''
+  return sheet('Gửi thêm ngay',hint+amount(lost?0:need,'')+btn('Xác nhận','applyOld(false)'))
  }
  sheet(change?'Thay đổi số tiền mục tiêu':'Gửi thêm ngay',amount(change?a.target:0,'')+btn('Xác nhận','applyOld('+change+')'))}
 function applyOld(change){let v=val(modal.querySelector('input'));if(v<(change?a.paid:1))return modal.querySelector('input').focus();if(change)a.target=v;else{a.paid+=v;if(a.ultra)a.contributions[a.contributions.length-1]+=v}legacy(11)}
