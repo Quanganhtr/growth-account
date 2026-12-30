@@ -28,7 +28,7 @@ const anQuestions=[
  ['Khi mất việc, tôi cần làm gì?',`<p>Nếu bạn mất việc do doanh nghiệp cắt giảm nhân sự, hãy gửi hồ sơ để ngân hàng xác minh. Quá trình này có thể mất tới 2 tháng. Trong thời gian xem xét, bảo hiểm chưa góp thay bạn.</p><p>Sau khi hồ sơ được duyệt, ngân hàng sẽ góp thay bạn theo quyền lợi bảo hiểm. Mỗi tháng muốn được hỗ trợ, bạn cần gửi giấy tờ của cơ quan bảo hiểm xã hội về việc hưởng trợ cấp thất nghiệp trong tháng đó.</p>`],
  ['Bảo hiểm góp thay bao nhiêu?',`<p>Mỗi tháng được duyệt, bảo hiểm góp thay đúng số tiền bạn đã đăng ký khi mở, tối đa 3 tháng.</p><p>Ví dụ, đăng ký ${money(anMinMonthly)}/tháng thì mỗi tháng được hỗ trợ ${money(anMinMonthly)}, tối đa ${money(3*anMinMonthly)} cho 3 tháng.</p>`],
  ['Phí bảo hiểm được trừ khi nào?',`<p>Phí bảo hiểm ước tính bằng 1,29% tổng tiền đăng ký góp trong 12 tháng, làm tròn đến VND 10,000. Phí được trừ ngay trong khoản góp đầu tiên của mỗi năm tích luỹ.</p><p>Ví dụ, nếu góp ${money(anMinMonthly)}/tháng trong 24 tháng, tháng 1 và tháng 13 mỗi tháng có ${money(anFee(anMinMonthly))} phí bảo hiểm. Tiền gốc thực gửi mỗi tháng đó là ${money(anMinMonthly-anFee(anMinMonthly))}. Các tháng khác, toàn bộ ${money(anMinMonthly)} được gửi vào gốc.</p>`],
- ['Lãi suất từng khoản gửi được tính thế nào?',`<p>Mỗi khoản được chốt lãi suất vào ngày gửi và giữ đến đáo hạn. Lãi chỉ tính trên tiền gốc sau khi trừ phí.</p><p>Các khoản gửi trong 6 tháng đầu được cam kết ${ultraPercent(ultraEarly)}/năm.</p><p>Với khoản gửi mới từ tháng thứ 7, lãi suất bằng lãi suất tiết kiệm 12 tháng tại ngày gửi cộng ${fmt(ultraMargin)}%/năm.</p><p>Bạn không cần giữ chuỗi. Nếu bỏ lỡ một tháng, các khoản đã gửi vẫn giữ nguyên lãi suất.</p>`]
+ ['Lãi suất từng khoản gửi được tính thế nào?',`<p>Mỗi khoản được chốt lãi suất vào ngày gửi và giữ đến đáo hạn. Lãi chỉ tính trên tiền gốc sau khi trừ phí.</p><p>Các khoản gửi trong 6 tháng đầu được cam kết ${ultraPercent(anRates.early)}/năm.</p><p>Với khoản gửi mới từ tháng thứ 7, lãi suất bằng lãi suất tiết kiệm 12 tháng tại ngày gửi cộng ${fmt(anRates.margin)}%/năm.</p><p>Bạn không cần giữ chuỗi. Nếu bỏ lỡ một tháng, các khoản đã gửi vẫn giữ nguyên lãi suất.</p>`]
 ]
 function anInfo(i){sheet(anQuestions[i][0],anQuestions[i][1])}
 function anQuote(d,t){
@@ -80,10 +80,9 @@ function anPlan(step=0){
  const show=(body,actions='',prev=step===1&&d.original?'anDraft=anDraft.original;anPlan(3)':step>1?'anPlan('+(step-1)+')':'anTamProduct()')=>
   screen('<span class="ultraNav">Tích luỹ An Tâm</span>',body,actions,prev)
  if(step===1){
-  const min=anMinMonthly
   show(`<h1>Mỗi tháng, tôi có thể góp</h1>
   <div class="blueInput">VND <input id="nyInput" aria-label="Số tiền đồng" inputmode="numeric" maxlength="15" placeholder="Số tiền mỗi tháng"></div>
-  <div role="alert" id="warn"></div><p>Tối thiểu ${money(min)}/tháng.</p>`,dial('anAmount',1,[anMinMonthly/M,10,15]))
+  <div role="alert" id="warn"></div>`,dial('anAmount',1,[anMinMonthly/M,10,15]))
   const input=$('#nyInput')
   input.oninput=()=>{
    d.amount=val(input)
@@ -108,7 +107,7 @@ function anPlan(step=0){
  <div class="anPremium">Phí bảo hiểm <b>${money(fee)}/năm</b> được trích từ khoản góp đầu tiên mỗi năm.</div>
  ${breakdown}
  <button class="linkNy" onclick="anInfo(0)">Cách nhận hỗ trợ ›</button></section>`
- const rates=`<div class="sectionNy"><b>Lãi suất từng khoản gửi</b>${ultraRatePoints(true)}<p class="anNote">Nếu bỏ lỡ một tháng, lãi suất các khoản đã gửi vẫn giữ nguyên.</p>${btn('Cách tính lãi suất ›','anInfo(3)','linkNy')}</div>`
+ const rates=`<div class="sectionNy"><b>Lãi suất từng khoản gửi</b>${depositRatePoints(true,anRates)}<p class="anNote">Nếu bỏ lỡ một tháng, lãi suất các khoản đã gửi vẫn giữ nguyên.</p>${btn('Cách tính lãi suất ›','anInfo(3)','linkNy')}</div>`
  if(step===3){
   delete d.original
   const plan={cat:5,name:'Tích luỹ An Tâm'}
@@ -119,7 +118,7 @@ function anPlan(step=0){
    ${pair('Số tiền cần đạt',money(net))}
    ${pair('Khoản tiền gửi đầu tiên',money(m))}
    ${pair('Thời gian',d.term+' tháng')}${pair('Ngày hiệu lực',endDate(0))}${pair('Ngày kết thúc',endDate(d.term))}</div>
-   <div class="sectionNy"><small>Lãi suất áp dụng</small>${ultraRatePoints(true)}</div>
+   <div class="sectionNy"><small>Lãi suất áp dụng</small>${depositRatePoints(true,anRates)}</div>
    <section class="sectionNy anCover">
     <small>Bảo hiểm hỗ trợ khi mất việc<button class="anCoverHelp" aria-label="Điều kiện hỗ trợ khi mất việc" aria-haspopup="dialog" onclick="sheet('Bảo hiểm hỗ trợ khi mất việc','<p>Nếu mất việc do cắt giảm nhân sự và hồ sơ được duyệt, bạn được góp thay đúng mức đã đăng ký trong tối đa 3 tháng.</p>')">${anQuestionIcon}</button></small>
     ${pair('Góp thay mỗi tháng',money(m))}

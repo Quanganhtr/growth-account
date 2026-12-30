@@ -10,7 +10,20 @@ const $=s=>document.querySelector(s),main=$('main'),modal=$('#modal'),fmt=n=>n.t
 const vndNumber=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format
 const money=n=>'VND '+vndNumber(n)
 const ultraMinMonthly=5*M
-const ultraMinTarget=24*ultraMinMonthly
+const ultraMinTerm=13
+const ultraMinTarget=ultraMinTerm*ultraMinMonthly
+// Annual percentages. Amount and duration bonuses apply to both deposit periods.
+const ultraTiers=[[ultraMinMonthly,0],[8*M,0.5],[10*M,1]]
+const ultraReference=7 // Assumed 12-month savings rate, not a live quote.
+const ultraTermThreshold=24, ultraTermBonus=0.5
+function ultraRates(monthly,months,reference=ultraReference){
+ const tier=ultraTiers.findLast(([min])=>monthly>=min)
+ if(!tier)return null
+ const bonus=tier[1]+(months>=ultraTermThreshold?ultraTermBonus:0)
+ const margin=0.3+bonus
+ return {tier,early:6.5+bonus,margin,later:Number((reference+margin).toFixed(2))}
+}
+const ultraMax=ultraRates(ultraTiers.at(-1)[0],ultraTermThreshold)
 const ultraMinText=money(ultraMinMonthly)
 const svg=(body,size=22)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>'
 const back=svg('<path d="M20 12H4m7-7-7 7 7 7"/>'),help=svg('<circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.6 2c-1 .9-2 1.2-2 2.5M12 17v.1"/>'),closeIcon=svg('<path d="M6 6l12 12M6 18 18 6"/>')
@@ -123,6 +136,7 @@ const skyNy=`<svg class="skyNy" viewBox="0 0 375 540" preserveAspectRatio="none"
 const blaze=`<g class="starsNy">${[[40,140,5],[120,113,9],[156,152,4],[243,132,10],[343,195,5],[222,263,5],[89,240,6],[278,243,7],[184,128,4],[103,259,4],[330,145,4]].map(([x,y,r],i)=>`<g transform="translate(${x} ${y}) scale(${r/10})"><path class="sparkNy" style="animation-delay:-${i*.37}s" fill="white" d="M-9-9L0-5 9-9 5 0 9 9 0 5-9 9-5 0Z"/></g>`).join('')}</g>
 <ellipse class="shadowNy" cx="185" cy="290" rx="79" ry="8" fill="#512d9e80"/>`
 const mascotNy=pig.replace('<svg ','<svg class="mascotNy" ')
+ .replace('xMidYMid slice','xMidYMax slice')
  .replace('<path fill="url(#sun)"','<g class="sunNy"><path fill="url(#sun)"')
  .replace('<g stroke="#080807"', '</g>'+blaze+'<g class="pigBodyNy"><g stroke="#080807"')
  .replace('<path d="M109 298','<path class="floorNy" d="M109 298')
@@ -145,30 +159,10 @@ function switchUltra(next=!ultra){
 
  $('#phone').classList.toggle('hot',ultra)
  $('.product .modeNy').setAttribute('aria-checked',String(ultra))
+ $('#whyNy').innerHTML=whyNy()
  $(ultra?'#faqUltra':'#faqBase').checked=true
  $('#faqItems').innerHTML=faqItems(ultra)
 }
-function compareNy(){
- const comparisonTerm=24
- return `<section class="modeTable"><h2 id="modeTitle">So sánh hai chế độ tích lũy</h2>
- <button class="calcEntry" type="button" onclick="previewNy()">
- ${svg('<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.1M12 12h.1M16 12h.1M8 17h.1M12 17h.1M16 17h.1"/>')}
- Công cụ tính lãi
- ${svg('<path d="M9 5l7 7-7 7"/>',18)}</button>
- <div class="compareGrid" role="group" aria-labelledby="modeTitle">
- ${[false,true].map(boost=>`<div class="modeComparison">
- <span class="choiceTitle">${boost?'Như Ý Ultra'+flame.replaceAll('tinyNy','compareNyFire'):'Như Ý'}</span>
- <span class="choiceRate">Đến ${boost?'8,0':fmt(baseRate(comparisonTerm))}%/năm</span>
- <small>${boost?'Khi góp đủ':'Tuỳ thuộc kỳ hạn'}</small>
- <span class="choiceBenefit"><em>${boost?'Góp có cam kết':'Góp linh hoạt'}</em></span>
- <span class="choicePay">${boost?'Góp từ '+ultraMinText+' mỗi tháng trong 24 tháng.':'Góp thêm tùy khả năng, bất cứ khi nào bạn muốn.'}</span>
- <span class="choiceTerm">Kỳ hạn từ ${boost?24:3} tháng</span>
- </div>`).join('')}
- </div>
- </section>`
-}
-const ultraFeatures=[['Lãi suất đến 8,0%/năm','Góp đủ mỗi tháng để giữ lãi suất của từng khoản đến khi đáo hạn.'],['Góp nhiều lần trong tháng','Gửi từ '+ultraMinText+' khi mở. Từ tháng thứ 2, bạn có thể chia nhỏ khoản góp.'],['3 lượt giữ chuỗi','Mỗi tháng góp thiếu dùng 1 lượt. Bù đủ tháng đó trong 3 tháng tiếp theo để nhận lại 1 lượt.']]
-
 function go(n){page=n;product()}
 const icons=[
 '<path d="M1.5 12Q12 -2 22.5 12Q12 26 1.5 12Z"/><circle cx="12" cy="12" r="3.5"/>',
@@ -194,20 +188,21 @@ const faqs=[
  'Khi có nhu cầu, bạn chỉ cần truy cập chức năng “Quản lý” của mục tiêu và chọn “Thay đổi số tiền mục tiêu” để tăng giảm số tiền tuỳ ý.'
 ]],
 ['Cách tính lãi suất tiền gửi',()=>baseRules()]]
-const ultraEarly=8,ultraMargin=1.8
-const ultraRateAtOpening=reference=>Number.isFinite(reference)?reference+ultraMargin:null
-const ultraFormula=`lãi suất tiết kiệm kỳ hạn 12 tháng tại ngày gửi cộng ${fmt(ultraMargin)} điểm phần trăm`
+const anRates={early:8,margin:1.8}
+const ultraFormula='lãi suất tiết kiệm 12 tháng tại ngày gửi cộng từ 0,3 đến 1,8 điểm phần trăm, tùy mức góp và kỳ hạn'
 const ultraPercent=rate=>rate.toLocaleString("vi-VN",{minimumFractionDigits:1})+"%"
 const ultraBasis='Mỗi lần góp, bạn mở một sổ mới. Mỗi sổ giữ mức lãi suất tại ngày gửi đến ngày đáo hạn chung của mục tiêu nếu bạn duy trì cam kết.'
 const earlyLabel='Khoản gửi trong 6 tháng đầu',laterLabel='Khoản gửi từ tháng thứ 7'
-const earlyTerms=`hưởng ${ultraPercent(ultraEarly)}/năm đến khi đáo hạn, kể cả phần góp vượt ${ultraMinText}.`
-const laterTerms=`hưởng ${ultraFormula}. Từng khoản giữ mức này đến khi đáo hạn.`
-const ultraInterestInfo=`<p>${ultraBasis}</p><p><strong>${earlyLabel}</strong> ${earlyTerms}</p><p><strong>${laterLabel}</strong> ${laterTerms}</p>`
+const earlyTerms='hưởng từ 6,5% đến 8,0%/năm, tùy mức góp và kỳ hạn.'
+const laterTerms='hưởng lãi suất tiết kiệm 12 tháng tại ngày gửi cộng từ 0,3 đến 1,8 điểm phần trăm.'
+const ultraBonusInfo='So với mức góp VND 5,000,000/tháng, góp từ VND 8,000,000 được cộng 0,5%/năm, từ VND 10,000,000 được cộng tổng cộng 1,0%/năm. Kỳ hạn từ 24 tháng được cộng thêm 0,5%/năm cho cả hai giai đoạn.'
+const ultraFeatures=[['Lãi suất đến 8,0%/năm','Góp đủ mỗi tháng để giữ lãi suất của từng khoản đến khi đáo hạn.'],['Ưu đãi từ tháng thứ 7',`Mỗi khoản gửi mới hưởng ${ultraFormula}.`],['3 lượt giữ chuỗi','Mỗi tháng góp thiếu dùng 1 lượt. Bù đủ tháng đó trong 3 tháng tiếp theo để nhận lại 1 lượt.']]
+const ultraInterestInfo=`<p>${ultraBasis}</p><p><strong>${earlyLabel}</strong> ${earlyTerms}</p><p><strong>${laterLabel}</strong> ${laterTerms}</p><p>${ultraBonusInfo}</p>`
 const ultraFaqs=[
  [faqs[0][0],'Mở mục tiêu Như Ý Ultra và chọn “Gửi thêm ngay” để góp từng lần. Bạn cũng có thể vào “Quản lý” để đặt lịch gửi tự động theo ngày, tuần hoặc tháng.'],
- [faqs[1][0],'Mở mục tiêu Như Ý Ultra, vào “Quản lý” và chọn “Thay đổi số tiền mục tiêu”. Nhập số tiền mới và xác nhận. Cam kết góp tối thiểu '+ultraMinText+' mỗi tháng trong 24 tháng đầu vẫn giữ nguyên.'],
+ [faqs[1][0],'Mở mục tiêu Như Ý Ultra, vào “Quản lý” và chọn “Thay đổi số tiền mục tiêu”. Nhập số tiền mới và xác nhận. Cam kết góp tối thiểu '+ultraMinText+' mỗi tháng trong tối đa 24 tháng đầu vẫn giữ nguyên.'],
  [faqs[2][0],()=>ultraRateGuide()],
- ['Cần góp bao nhiêu mỗi tháng?','Lần gửi đầu tiên tối thiểu '+ultraMinText+'. Từ tháng thứ 2 đến tháng thứ 24, bạn có thể chia nhỏ khoản góp, miễn là đủ '+ultraMinText+' mỗi tháng. Phần vượt mức vẫn sinh lãi và không thay cho khoản góp tháng sau.'],
+ ['Cần góp bao nhiêu mỗi tháng?','Lần gửi đầu tiên tối thiểu '+ultraMinText+'. Từ tháng thứ 2 đến hết kỳ hạn (tối đa 24 tháng), bạn có thể chia nhỏ khoản góp, miễn là đủ '+ultraMinText+' mỗi tháng. Phần vượt mức vẫn sinh lãi và không thay cho khoản góp tháng sau.'],
  ['3 lượt giữ chuỗi hoạt động thế nào?',()=>rules()],
  ['Góp thiếu thì bù thế nào?','Mở mục tiêu Ultra, chọn “Gửi thêm ngay” và góp bù trong 3 tháng tiếp theo. Tiền gửi thêm sẽ bù khoản thiếu cũ nhất trước, phần còn lại được tính cho tháng hiện tại.</p><div class="ultraNote"><b>Ví dụ</b>Tháng 3 bạn góp VND 2,000,000. Nếu tháng 4 chưa góp, bạn có thể gửi VND 8,000,000 để bù VND 3,000,000 tháng 3 và góp đủ '+ultraMinText+' tháng 4. Hạn bù cho tháng 3 là hết tháng 6.</div><p>Trong thời gian còn thiếu, toàn bộ lãi Ultra tạm khóa. Bù đủ đúng hạn sẽ khôi phục cả lãi của tháng thiếu trên số dư thực tế.'],
  ['Quá hạn góp bù thì sao?','Nếu hết 3 tháng tiếp theo mà bạn chưa bù đủ, toàn bộ khoản tiền gửi sẽ được tính lại theo lãi suất không kỳ hạn từ ngày mở. Bạn không thể khôi phục lãi suất Ultra cho mục tiêu này.']]

@@ -39,7 +39,7 @@ function anFee(m){return Math.round(m*12*129/10000/10000)*10000}
 const anMinMonthly=5*M
 const anMinTarget=anMinMonthly*24-2*anFee(anMinMonthly)
 const savingOptions=[
- ['Tích luỹ Như Ý','Gửi tiết kiệm để vun đắp mục tiêu','Góp linh hoạt theo khả năng hoặc cam kết góp mỗi tháng với Như Ý Ultra.','100,000','6 - 18 tháng'],
+ ['Tích luỹ Như Ý','Gửi tiết kiệm để vun đắp mục tiêu','Góp linh hoạt theo khả năng hoặc cam kết góp mỗi tháng với Như Ý Ultra.','100,000','6 - 18 tháng','8,0'],
  ['Tích luỹ An Tâm','An tâm tích luỹ dù công việc biến động','Nếu bạn muốn bảo vệ kế hoạch tích luỹ trước những gián đoạn khi công việc gặp biến động.',vndNumber(anMinMonthly),'24 - 60 tháng','8,0'],
  ['Chứng chỉ tiền gửi Bảo Lộc','Sinh lời tối ưu theo số ngày sở hữu','Nếu bạn có khoản tiền lớn, chưa xác định thời hạn, muốn có thể sử dụng khi cần','50,000,000','1 ngày - 3 tháng'],
  ['Tiền gửi Phát Lộc Online','Yên tâm cất giữ tiền với lãi suất cố định','Nếu bạn muốn giữ tiền cố định, không dùng đến trong một thời gian cụ thể','1,000,000','6 - 12 tháng'],

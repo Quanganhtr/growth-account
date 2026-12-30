@@ -1,22 +1,29 @@
 const rateDot=(type,label)=>`<span class="rateDot ${type}" role="img" aria-label="${label}"></span>`
-function rateTable(first,second,rows){
+function rateTable(first,second,rows,label='Mục tiêu'){
  return `
- <table class="rateTable" aria-labelledby="rateHeading"><thead><tr><th scope="col">Mục tiêu</th><th scope="col">${first}</th><th scope="col">${second}</th></tr></thead><tbody>${rows}</tbody></table>`
+ <table class="rateTable" aria-labelledby="rateHeading"><thead><tr><th scope="col">${label}</th><th scope="col">${first}</th><th scope="col">${second}</th></tr></thead><tbody>${rows}</tbody></table>`
 }
 function ultraRateGuide(){
  const early=rateDot('listed',earlyLabel),later=rateDot('adjusted',laterLabel)
- const rows=nyTerms.filter(t=>t>=24).map(t=>`<tr><th scope="row">${t} tháng</th><td>${ultraPercent(ultraEarly)}</td><td>LS 12 tháng<br>+ ${fmt(ultraMargin)}%</td></tr>`).join('')
+ const rows=[ultraMinTerm,ultraTermThreshold].map(term=>{
+  const label=term===ultraMinTerm?'13–23 tháng':'Từ 24 tháng'
+  return `<tr><th colspan="3">Kỳ hạn ${label.toLowerCase()}</th></tr>`+ultraTiers.map(([min])=>{
+   const {early,margin}=ultraRates(min,term)
+   return `<tr><th scope="row">Từ ${money(min)}</th><td>${ultraPercent(early)}</td><td>LS 12 tháng<br>+ ${fmt(margin)}%</td></tr>`
+  }).join('')
+ }).join('')
  sheet(faqs[2][0],`<div class="rateGuide">
  <p>${ultraBasis}</p>
  <div class="rateKey">${early}<span><strong>${earlyLabel}</strong> ${earlyTerms}</span></div>
  <div class="rateKey">${later}<span><strong>${laterLabel}</strong> ${laterTerms}</span></div>
- <p>Ví dụ, với mục tiêu 24 tháng, khoản gửi đầu tháng thứ 6 hưởng ${ultraPercent(ultraEarly)}/năm trong 19 tháng. Nếu lãi suất tiết kiệm 12 tháng ở đầu tháng thứ 7 là 5,2%/năm, khoản góp lúc đó hưởng ${fmt(ultraRateAtOpening(5.2))}%/năm trong 18 tháng còn lại.</p>
+ <p>${ultraBonusInfo}</p>
+ <p>Ví dụ, nếu góp VND 10,000,000/tháng trong 24 tháng, khoản gửi đầu tháng thứ 6 hưởng ${ultraPercent(ultraMax.early)}/năm trong 19 tháng. Nếu lãi suất tiết kiệm 12 tháng ở đầu tháng thứ 7 là ${ultraPercent(ultraReference)}/năm, khoản góp lúc đó hưởng ${fmt(ultraMax.later)}%/năm trong 18 tháng còn lại.</p>
  <p>Tiền lãi mỗi sổ bằng số tiền gửi × lãi suất năm × số ngày thực gửi / 365. Khi đáo hạn, bạn nhận tổng gốc và lãi của tất cả các sổ.</p>
- <p>Để hưởng lãi suất Ultra, bạn cần góp ít nhất ${ultraMinText} mỗi tháng trong 24 tháng đầu.</p>
+ <p>Để hưởng lãi suất Ultra, bạn cần góp ít nhất ${ultraMinText} mỗi tháng trong tối đa 24 tháng đầu.</p>
  <p>Nếu góp thiếu, toàn bộ lãi Ultra sẽ tạm khóa. Góp bù đủ trong 3 tháng tiếp theo để khôi phục toàn bộ lãi, kể cả lãi của tháng góp thiếu.</p>
  <p>Quá thời hạn này, toàn bộ khoản gửi chỉ hưởng lãi không kỳ hạn từ ngày mở và bạn không thể khôi phục ưu đãi Ultra.</p>
  <h3 id="rateHeading">Bảng lãi suất (%/năm)</h3></div>
- ${rateTable(early,later,rows)}`)
+ ${rateTable(early,later,rows,"Góp mỗi tháng")}`)
 }
 function baseRules(){
  const listed=rateDot('listed','Lãi suất niêm yết'),adjusted=rateDot('adjusted','Lãi suất điều chỉnh')
@@ -35,8 +42,10 @@ function freezeIntro(){
  return btn('<strong>3 lượt giữ chuỗi Ultra ›</strong>Mỗi tháng góp thiếu dùng 1 lượt. Bù đủ tháng nào, bạn nhận lại 1 lượt cho tháng đó.','rules()','freezeIntro')
 }
 function rules(){
- sheet('Chuỗi 24 tháng Ultra',`<p>Góp từ ${ultraMinText} mỗi tháng trong 24 tháng đầu. Bạn có thể chia nhỏ từ tháng thứ 2. Tiền góp vượt vẫn sinh lãi nhưng không tính trước cho tháng sau.</p>
- ${ultraRatePoints(true)}
+ const plan=page===7&&a?.ultra&&a.term
+ const duration=plan?Math.min(24,a.term):24
+ sheet('Giữ chuỗi Ultra',`<p>Góp từ ${ultraMinText} mỗi tháng trong ${plan?'':'tối đa '}${duration} tháng đầu. Bạn có thể chia nhỏ từ tháng thứ 2. Tiền góp vượt vẫn sinh lãi nhưng không tính trước cho tháng sau.</p>
+ ${plan?depositRatePoints(true,ultraRates(a.monthly,a.term)):ultraInterestInfo}
  <h3>Bạn có 3 lượt giữ chuỗi</h3>
  <p>Cuối tháng, nếu chưa góp đủ ${ultraMinText}, bạn tự động dùng 1 lượt. Toàn bộ lãi Ultra tạm khóa.</p>
  <p>Tháng sau, góp ${ultraMinText} cộng phần còn thiếu. Tiền gửi được bù cho tháng cũ nhất trước. Bù đủ mỗi tháng, bạn nhận lại 1 lượt, tối đa 3 lượt.</p>
@@ -55,7 +64,7 @@ function statusNy(list){
    if(!d.amount)states[d.index]='↻'
   }
   while(due.length&&!due[0].amount)due.shift()
-  if(i<24){
+  if(i<Math.min(a.term,24)){
    states[i]=left>=ultraMinMonthly?'✓':i===list.length-1?'◔':'!'
    if(left<ultraMinMonthly)due.push({index:i,amount:ultraMinMonthly-left})
   }
@@ -68,26 +77,31 @@ const iceNy='<svg aria-hidden="true" viewBox="0 0 24 28"><path fill="#1699ed" d=
 function streakNy(){
  const n=a.contributions.length,{states,debt,need,deadline,lost,freezes}=statusNy(a.contributions)
  const completed=states.filter(v=>v==='✓'||v==='↻').length
- const done=completed===24, next=!need&&n<24, month=next?n+1:n
+ const limit=Math.min(a.term,24),done=completed===limit, next=!need&&n<limit, month=next?n+1:n
  const due=next?ultraMinMonthly:need
  const recovered=n>1&&statusNy(a.contributions.slice(0,-1)).need>0&&!debt
  const message=lost?'Đã quá hạn bù. Toàn bộ tiền gửi chỉ hưởng lãi không kỳ hạn từ ngày mở. Không thể khôi phục Ultra.':
- done?'Bạn đã hoàn thành chuỗi 24 tháng.':
+ done?'Bạn đã hoàn thành chuỗi '+limit+' tháng.':
  debt?`<b>${money(need-debt)} tháng này + ${money(debt)} góp bù</b>Lãi Ultra tạm khóa. Bù tháng thiếu cũ nhất trước khi hết tháng ${Math.min(a.term,deadline)} để nhận lại 1 lượt.`:
  (recovered?'Đã bù đủ và khôi phục lãi Ultra. ':'')+(next?'Tháng '+n+' đã góp đủ.': 'Bạn có thể chia nhỏ số tiền còn lại đến hết tháng '+n+'.')
  const upcoming=need&&!lost&&n<a.term?statusNy([...a.contributions,0]):null
  const preview=upcoming?(upcoming.lost?'Qua tháng sau, bạn sẽ mất ưu đãi Ultra nếu chưa bù đủ khoản đến hạn.':`Nếu dừng ở đây, tháng ${n+1} cần góp ${money(upcoming.need)}. Bạn sẽ còn ${upcoming.freezes}/3 lượt.`):''
- const grid=Array.from({length:24},(_,i)=>{
+ const grid=Array.from({length:limit},(_,i)=>{
   const v=states[i],cls=v==='!'?(lost?'expired':'late'):v==='◔'?'current':v?'met':''
   return `<i class="${cls}" aria-label="Tháng ${i+1}, ${({'!':lost?'quá hạn':'giữ chuỗi','◔':'đang góp','✓':'đã đủ','↻':'đã bù'})[v]||'chưa đến'}">${i+1}</i>`
  }).join('')
  return `<section class="chainNy" aria-live="polite">
- ${btn(flame+'Chuỗi góp '+completed+'/24 tháng<span>Cách tính ›</span>','rules()','chainTitle')}
+ ${btn(flame+'Chuỗi góp '+completed+'/'+limit+' tháng<span>Cách tính ›</span>','rules()','chainTitle')}
  ${lost||done?'':`<div class="chainStats"><div>${next?'Cần góp':'Còn cần góp'} tháng ${month}<strong>${money(due)}</strong></div><div>Lượt giữ chuỗi còn lại<div class="iceRow">${iceNy.repeat(freezes)}<span class="spent">${iceNy.repeat(3-freezes)}</span><b>${freezes}/3</b></div></div></div>`}
  <div class="chainMsg">${message}</div>
  <div class="chainMonths"><div class="streakGrid">${grid}</div><div class="chainKey"><span style="--dot:#ffbd24">Đã đủ</span><span style="--dot:${lost?'#ed7045':'#4dc4ff'}">${lost?'Quá hạn':'Giữ chuỗi'}</span><span style="--dot:#dfe2e6">Chưa đến</span></div></div>
  ${preview?'<div class="chainMsg" style="margin:12px 0">'+preview+'</div>':''}
  </section>`
+}
+function selectGoalNy(i){
+ a.cat=i
+ a.name=a.ultra?categories[i]:''
+ legacy(a.ultra?2:1)
 }
 function legacy(n){
  if(n)$('#phone').dataset.old=n
@@ -97,18 +111,16 @@ function legacy(n){
  const next=(fn='legacy('+(n+1)+')',disabled=false)=>btn('Tiếp tục',fn,'primary',disabled)
  const art=landscape()
  const goalName=esc(a.name)
- if(a.ultra&&n===3){
-  if(!reviewEdit && (a.paid<ultraMinMonthly || a.paid>100*M || (a.term && a.paid===ultraPlanAt(a.term,0).paid)))a.paid=0
- }
- if(n===0)return oldScreen(heading('Tôi muốn tiết kiệm cho ...')+'<div class="categories">'+categories.map((s,i)=>btn(goalIcons[i]+s,'a.cat='+i+';a.name=\'\';legacy(1)','category')).join('')+'</div>','',prev)
+ if(a.ultra&&(n===2||n===3))return ultraPlanner(n===3)
+ if(n===0)return oldScreen(heading('Tôi muốn tiết kiệm cho ...')+'<div class="categories">'+categories.map((s,i)=>btn(goalIcons[i]+s,'selectGoalNy('+i+')','category')).join('')+'</div>','',prev)
 
  if(n===1||n===2||n===4)return entryNy(n)
- if(n===3)return oldScreen(heading(a.ultra&&a.basis==='monthly'?'Tôi muốn tích luỹ trong ...':'Tôi muốn đạt mục tiêu trong ...')+(reviewEdit?.plan?'':btn(a.ultra?'Chi tiết lãi suất tôi sẽ nhận được là bao nhiêu?':'Lãi suất tôi sẽ nhận là bao nhiêu?',a.ultra?'rules()':'faq(2)','linkNy'))+'<div class="termList">'+nyTerms.filter(t=>!a.ultra||t>=24).map(t=>termCardNy(t,a.ultra,'chooseTerm('+t+')')).join('')+'</div>','',prev)
+ if(n===3)return oldScreen(heading('Tôi muốn đạt mục tiêu trong ...')+(reviewEdit?.plan?'':btn('Lãi suất tôi sẽ nhận là bao nhiêu?','faq(2)','linkNy'))+'<div class="termList">'+nyTerms.map(t=>termCardNy(t,false,'chooseTerm('+t+')')).join('')+'</div>','',prev)
  if(n===5)return oldScreen(`<div class="reviewPic">${landscape(a,true)}${goalIcons[a.cat]}</div>
- <div class="pair">${heading(goalName)}${a.ultra?'':btn('Sửa','editReview(1)','linkNy')}</div>
+ <div class="pair">${heading(goalName)}${btn('Sửa','editReview(1)','linkNy')}</div>
  <div class="summaryNy"><div class="pair"><b>Mục tiêu của bạn</b>${btn('Sửa','chooseReviewField()','linkNy')}</div>
  ${a.ultra?pair('Góp mỗi tháng',money(ultraPlanAt(a.term).monthly)):''}${pair('Số tiền cần đạt',money(a.target))}${pair('Khoản tiền gửi đầu tiên',money(a.paid))}${pair('Thời gian',a.term+' tháng')}${pair('Ngày hiệu lực',endDate(0))}${pair('Ngày kết thúc',endDate(a.term))}</div>
- <div class="sectionNy"><small>Lãi suất áp dụng</small>${a.ultra?ultraRatePoints(true):`<b>Tối đa ${fmt(baseRate(a.term))}%/năm · Minh họa</b>`}</div>
+ <div class="sectionNy"><small>Lãi suất áp dụng</small>${a.ultra?depositRatePoints(true,ultraRates(a.monthly,a.term)):`<b>Tối đa ${fmt(baseRate(a.term))}%/năm · Minh họa</b>`}</div>
  ${a.ultra?freezeIntro():''}
  ${reviewAccountNy(a)}`,btn('Bắt đầu ngay thôi','confirmOld()'),prev)
  if(n===6)return oldScreen(scheduleIntro(art),btn('Đặt lịch ngay','legacy(7)')+btn('Để sau','legacy(11)','secondary'),'legacy(11)')
@@ -200,7 +212,7 @@ function oldEdit(change){
  if(!change&&a.ultra){
   const {lost,need,debt}=statusNy(a.contributions)
   const n=a.contributions.length
-  const hint=lost||n>24&&!need?'':need?'Tháng '+n+' còn cần '+money(need)+(debt?', gồm '+money(debt)+' góp bù.':'.'):'Tháng '+n+' đã đủ. Gửi thêm lúc này không tính cho tháng sau.'
+  const hint=lost||n>Math.min(a.term,24)&&!need?'':need?'Tháng '+n+' còn cần '+money(need)+(debt?', gồm '+money(debt)+' góp bù.':'.'):'Tháng '+n+' đã đủ. Gửi thêm lúc này không tính cho tháng sau.'
   return sheet('Gửi thêm ngay','<p>'+hint+'</p>'+amount(lost?0:need,'')+btn('Xác nhận','applyOld(false)'))
  }
  sheet(change?'Thay đổi số tiền mục tiêu':'Gửi thêm ngay',amount(change?a.target:0,'')+btn('Xác nhận','applyOld('+change+')'))}

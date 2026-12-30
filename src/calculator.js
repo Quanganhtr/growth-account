@@ -1,7 +1,8 @@
+const calcTerms=[...nyTerms.filter(t=>t<ultraMinTerm),...Array.from({length:61-ultraMinTerm},(_,i)=>i+ultraMinTerm)]
 const appCalc=new URLSearchParams(location.search).get('style')==='app'
 function startCalcPlan(boost){
  ultra=boost
- if(boost)return begin(val($('#calcPage input.money')),nyTerms[$('#calcTerm').valueAsNumber])
+ if(boost)return begin(val($('#calcPage input.money')),calcTerms[$('#calcTerm').valueAsNumber])
  begin()
 }
 function calcRateLabels(firstRate,changeDay){
@@ -19,10 +20,10 @@ function renderCalculatorNy(){
  <label>${appCalc?'Số tiền góp mỗi tháng<span class="moneyField">VND':'Tổng tiền góp mỗi tháng<span class="vndField">VND '}<input aria-label="Số tiền đồng" class="money" inputmode="none" maxlength="16" placeholder="0" value="${vndNumber(ultraMinMonthly)}" onfocus="openMonthlyNy(this)" onblur="if(document.getElementById('calcPad'))document.querySelector('footer').replaceChildren()" onkeydown="if(event.key==='Enter'||event.key==='Escape')this.blur()" oninput="editMonthlyNy(this)"></span></label>
  <div class="termSlider">
  <label for="calcTerm"><span>Kỳ hạn</span><output aria-hidden="true" id="termValue"></output></label>
- <input type="range" id="calcTerm" aria-label="Kỳ hạn" min="0" max="${nyTerms.length-1}" step="1" value="${nyTerms.indexOf(24)}" oninput="updateNy()">
+ <input type="range" id="calcTerm" aria-label="Kỳ hạn" min="0" max="${calcTerms.length-1}" step="1" value="${calcTerms.indexOf(24)}" oninput="updateNy()">
  </div>
  ${appCalc?'</div>':''}
- <div class="fixedRateHint" id="rateAssumption">Với Ultra, giả định các khoản gửi từ tháng thứ 7 hưởng lãi suất <button id="rateLink" onclick="editRateInline()" aria-label="Chỉnh lãi suất Ultra giả định">7%/năm</button><span id="rateEditSlot"></span> (<span id="refLabel">lãi suất tiết kiệm 12 tháng hiện tại</span> + ${fmt(ultraMargin)}%).<small class="calcError" id="rateInlineError" role="alert"></small></div>
+ <div class="fixedRateHint" id="rateAssumption">Với Ultra, giả định các khoản gửi từ tháng thứ 7 hưởng lãi suất <button id="rateLink" onclick="editRateInline()" aria-label="Chỉnh lãi suất Ultra giả định"></button><span id="rateEditSlot"></span> (<span id="refLabel"></span>).<small class="calcError" id="rateInlineError" role="alert"></small></div>
  <div id="calcNy" class="compareGrid"><div class="compareGrid calcComparison">
  <article>${planHeading('Như Ý')}${result('base')}</article>
  <article>${planHeading('Như Ý Ultra'+flame.replaceAll('tinyNy','calcNyFire'))}
@@ -32,9 +33,9 @@ function renderCalculatorNy(){
  <div class="rateReveal" id="rateReveal" inert><div>
  <div class="compareGrid rateColumns">
  <div class="calcBasis" id="baseValue"></div>
- <div class="calcBasis">${calcRateLabels(ultraEarly,dayNy(6))}
+ <div class="calcBasis">${calcRateLabels(ultraRates(ultraMinMonthly,24).early,dayNy(6))}
  <label id="rateCardSlot" for="calcRate">
- <span class="calcRateInput"><input id="calcRate" aria-label="Lãi suất Ultra giả định cho khoản gửi từ tháng 7 (%/năm)" inputmode="none" value="7,0" data-last="7,0" onfocus="openMonthlyNy(this)" onblur="finishRateEdit(this)" onkeydown="if(event.key==='Enter'||event.key==='Escape')this.blur()" oninput="updateNy()" aria-describedby="calcError"><span>%/năm</span></span><span class="trialHint">Giả định</span></label>
+ <span class="calcRateInput"><input id="calcRate" aria-label="Lãi suất Ultra giả định cho khoản gửi từ tháng 7 (%/năm)" inputmode="none" data-reference="${ultraReference}" onfocus="openMonthlyNy(this)" onblur="finishRateEdit(this)" onkeydown="if(event.key==='Enter'||event.key==='Escape')this.blur()" oninput="updateNy()" aria-describedby="calcError"><span>%/năm</span></span><span class="trialHint">Giả định</span></label>
  <small class="calcError" id="calcError" role="alert"></small></div>
  </div></div></div>
  ${action('base')}${action('boost')}</div>
@@ -66,24 +67,25 @@ function finishRateEdit(rate){
  updateNy()
 }
 function showCalcGuide(){
- const t=nyTerms[$('#calcTerm').valueAsNumber],ultraMonthSeven=dayNy(6)
+ const t=calcTerms[$('#calcTerm').valueAsNumber],ultraMonthSeven=dayNy(6)
  const eligible=!$('#calcQualified').hidden
+ const rates=ultraRates(val($('#calcPage input.money')),t)
  const rate=$('#calcRate')
  sheet('Xem cách tính lãi',`<div id="calcDetails">
  <strong>Mỗi lần gửi, lãi suất của khoản đó được chốt đến ngày đáo hạn. Các khoản đã gửi vẫn giữ nguyên lãi suất.</strong>
  <p id="depositExample"></p>
  <div class="compareGrid" id="calcBreakdown">
  <div><h3>Như Ý</h3><div class="calcRates" id="calcBaseRates"></div></div>
- <div id="calcUltraRates" ${eligible?"":"hidden"}><h3>Như Ý Ultra</h3><div class="calcRates"><small>Khoản gửi trước ${formatDayNy(ultraMonthSeven)}</small><b>${ultraPercent(ultraEarly)}/năm</b>
+ <div id="calcUltraRates" ${eligible?"":"hidden"}><h3>Như Ý Ultra</h3><div class="calcRates"><small>Khoản gửi trước ${formatDayNy(ultraMonthSeven)}</small><b>${ultraPercent(rates?.early??0)}/năm</b>
  <small>Khoản gửi từ ${formatDayNy(ultraMonthSeven)}</small><b id="lateEstimate"></b></div></div>
  </div>
- <p id="calcHelp" ${eligible?"":"hidden"}>Từ tháng 7, mỗi khoản mới của Ultra hưởng ${ultraFormula}. Mức giả định đã gồm phần cộng thêm này.</p>
+ <p id="calcHelp" ${eligible?"":"hidden"}>Từ tháng thứ 7, mỗi khoản mới của Ultra hưởng lãi suất tiết kiệm 12 tháng tại ngày gửi cộng ${fmt(rates?.margin??0)} điểm phần trăm. Mức giả định đã gồm phần cộng thêm này.</p>
  
  <strong>Cách tính lãi dự kiến</strong>
  <p>Bạn có thể góp nhiều lần trong tháng. Công cụ giả định bạn góp một lần mỗi tháng vào cùng ngày từ hôm nay và duy trì đủ cam kết. Khi chia nhỏ, tiền lãi phụ thuộc ngày gửi từng khoản.</p>
  <p>Tiền lãi mỗi khoản bằng số tiền góp × lãi suất năm × số ngày từ ngày gửi đến đáo hạn / 365. Lãi cả kỳ là tổng lãi của từng khoản.</p>
  <p><b>Như Ý</b> <span id="calcBaseExplanation"></span></p>
- <p id="calcUltraFormula" ${eligible?"":"hidden"}><b>Ultra</b> áp dụng ${ultraPercent(ultraEarly)}/năm đến đáo hạn cho các khoản gửi trong 6 tháng đầu. Với các khoản mới từ tháng 7, công cụ dùng cùng một mức giả định. Nếu lãi suất tiết kiệm 12 tháng là 5,2%/năm, hãy nhập 7,0%.</p>
+ <p id="calcUltraFormula" ${eligible?"":"hidden"}><b>Ultra</b> áp dụng ${ultraPercent(rates?.early??0)}/năm đến đáo hạn cho các khoản gửi trong 6 tháng đầu. Với các khoản mới từ tháng thứ 7, công cụ dùng cùng một mức giả định. ${ultraBonusInfo}</p>
  </div>`)
  $('#lateEstimate').textContent=rate.getAttribute('aria-invalid')==='true'?'—':rate.value.trim().replace('.',',')+'%/năm (giả định)'
  const lastHighDay=dayNy(t)-180
@@ -106,17 +108,18 @@ function showNyResult(id,x){
 function tryUltraMinimum(){
  const monthly=$('#calcPage input.money'),term=$('#calcTerm')
  if(val(monthly)<ultraMinMonthly)monthly.value=vndNumber(ultraMinMonthly)
- if(nyTerms[term.valueAsNumber]<24)term.value=nyTerms.indexOf(24)
+ if(calcTerms[term.valueAsNumber]<ultraMinTerm)term.value=calcTerms.indexOf(ultraMinTerm)
  updateNy()
 }
 function updateNy(){
- const slider=$('#calcTerm'),t=nyTerms[slider.valueAsNumber]
+ const slider=$('#calcTerm'),t=calcTerms[slider.valueAsNumber]
  $('#termValue').textContent=t+' tháng'
  slider.setAttribute('aria-valuetext',t+' tháng')
  slider.style.setProperty('--progress',100*slider.valueAsNumber/slider.max+'%')
  const v=val($('#calcPage input.money')),list=Array(t).fill(v)
  showNyResult('base',v?forecastNy(list,false):null)
- const enough=v>=ultraMinMonthly,longEnough=t>=24,eligible=enough&&longEnough
+ const enough=v>=ultraMinMonthly,longEnough=t>=ultraMinTerm,eligible=enough&&longEnough
+
  $('#baseValue').innerHTML=calcRateLabels(baseRate(t),t<6?null:dayNy(t)-179)+(t<6?'':`<b>${fmt(nyAdjusted)}%/năm</b>`)
  $('#rateAssumption').hidden=!eligible
  $('#calcQualified').hidden=!eligible
@@ -128,21 +131,31 @@ function updateNy(){
    <div><small>${title}</small>${value}</div></div>`
   $('#calcLocked').innerHTML=`<div class="calcLockTitle">${svg('<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 15v2"/>',16)}Chưa đủ điều kiện</div>
    ${item(enough,'Góp mỗi tháng','Từ '+ultraMinText)}
-   ${item(longEnough,'Kỳ hạn','Từ 24 tháng')}
-   ${btn(enough?'Thử 24 tháng':longEnough?'Thử '+ultraMinText+'/tháng':'Thử mức tối thiểu','tryUltraMinimum()','')}`
+   ${item(longEnough,'Kỳ hạn','Từ 13 tháng')}
+   ${btn(enough?'Thử 13 tháng':longEnough?'Thử '+ultraMinText+'/tháng':'Thử mức tối thiểu','tryUltraMinimum()','')}`
   showNyResult('boost',null)
   return
  }
- const input=$('#calcRate'),raw=input.value.trim().replace(',','.'),rate=Number(raw)
- const error=!/^\d+(\.\d{1,2})?$/.test(raw)||rate>100?'Nhập lãi suất hợp lệ.':rate<=maxNyRate?'Nhập mức cao hơn '+fmt(maxNyRate)+'%/năm.':''
+ const input=$('#calcRate')
+ const rates=ultraRates(v,t,Number(input.dataset.reference))
+ $('#rateCardSlot').parentElement.querySelector('b').textContent=ultraPercent(rates.early)+'/năm'
+ // Keep the assumed 12-month reference constant when the amount or term changes.
+ if(Number(input.dataset.margin)!==rates.margin){
+  input.dataset.margin=rates.margin
+  input.value=fmt(rates.later)
+ }
+ const raw=input.value.trim().replace(',','.'),rate=Number(raw)
+ const error=!/^\d+(\.\d{1,2})?$/.test(raw)||rate>100||rate<rates.margin?'Nhập lãi suất từ '+fmt(rates.margin)+'% đến 100%/năm.':''
  input.setAttribute('aria-invalid',String(!!error))
  const inline=$('#rateEditSlot').contains(input)
  $('#calcError').textContent=inline?'':error
  $('#rateInlineError').textContent=inline?error:''
- if(!error)input.dataset.last=raw.replace('.',',')
- $('#refLabel').textContent='lãi suất tiết kiệm 12 tháng '+(rate===7?'hiện tại':'giả định')
+ if(!error){
+  input.dataset.last=raw.replace('.',',')
+  input.dataset.reference=(rate-rates.margin).toFixed(2)
+ }
+ $('#refLabel').textContent='lãi suất tiết kiệm 12 tháng giả định '+fmt(Number(input.dataset.reference))+'% + '+fmt(rates.margin)+'%'
  $('#rateLink').textContent=error?'Sửa lãi suất':fmt(rate)+'%/năm'
  $('#rateLink').setAttribute('aria-label','Chỉnh lãi suất Ultra giả định '+$('#rateLink').textContent)
- // The entered rate already includes the Ultra margin.
- showNyResult('boost',error?null:forecastNy(list,true,rate))
+ showNyResult('boost',error?null:forecastNy(list,true,Number(input.dataset.reference)))
 }

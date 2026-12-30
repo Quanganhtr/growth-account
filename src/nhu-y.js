@@ -1,12 +1,94 @@
+function whyNy(){
+ if(!ultra)return `<h2>Vì sao lựa chọn Như Ý?</h2>
+  <p>Với Như Ý, bạn có thể bắt đầu dành dụm cho mục tiêu của mình từ những khoản tiền nhỏ nhất. Bạn tự chọn thời điểm và số tiền mỗi lần gửi, không cần cam kết mức góp hằng tháng.</p>`
+
+ const amount=10*M,months=24,demand=1
+ const rates=ultraRates(amount,months)
+ // Keep the original 24-month plan's rates even at intermediate checkpoints.
+ const points=[{boost:0,cash:0}]
+ let balance=0,annualInterest=0,boost=0,cash=0
+ for(let i=0;i<months;i++){
+  balance+=amount
+  annualInterest+=amount*(i<6?rates.early:rates.later)/100
+  const yearFraction=(dayNy(i+1)-dayNy(i))/365
+  boost+=annualInterest*yearFraction
+  cash+=balance*demand/100*yearFraction
+  points.push({boost:Math.round(boost),cash:Math.round(cash)})
+ }
+ const x=i=>8+288*i/months,y=v=>168-148*v/points[months].boost
+ const path=key=>points.map((p,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(p[key]).toFixed(2)).join(' ')
+ const ticks=[6,12,18,24]
+ const line=key=>`<path d="${path(key)}" fill="none" stroke="currentColor" stroke-width="2.5"/>${ticks.map(i=>`<circle cx="${x(i)}" cy="${y(points[i][key])}" r="3.5" fill="currentColor"/>`).join('')}`
+ return `<h2>Vì sao lựa chọn Như Ý Ultra?</h2>
+  <p>Như Ý Ultra giúp bạn giữ cam kết với mục tiêu của mình. Thói quen góp đều mỗi tháng còn mang lại cho bạn nhiều ưu đãi về lãi suất.</p>
+  <p>Nếu cùng gửi <strong>${money(amount)}/tháng</strong> trong <strong>24 tháng</strong>, bạn sẽ nhận được bao nhiêu tiền lãi?</p>
+  <figure class="nyChart">
+   <figcaption aria-live="polite">Lãi ước tính sau <span>24 tháng</span></figcaption>
+   <div class="nyLegend">
+    <div class="nyBoostLine">Như Ý Ultra<strong>${money(points[months].boost)}</strong></div>
+    <div class="nyCashLine">Không kỳ hạn<strong>${money(points[months].cash)}</strong></div>
+   </div>
+   <svg viewBox="0 0 340 182" aria-hidden="true">
+    <defs><linearGradient id="nyGain" x2="0" y2="1"><stop stop-color="#3395ff" stop-opacity=".36"/><stop offset="1" stop-color="#3395ff" stop-opacity=".02"/></linearGradient></defs>
+    ${[20,57,94,131,168].map(h=>`<path d="M8 ${h}H332" stroke="#dddfe3"/>`).join('')}
+    <path d="${path('boost')}L${x(months)} 168Z" fill="url(#nyGain)"/>
+    <g class="nyBoostLine">${line('boost')}</g>
+    <g class="nyCashLine">${line('cash')}</g>
+    <g class="nyCursor" transform="translate(${x(months)} 0)">
+     <path d="M0 6V168" stroke="#878c96" stroke-dasharray="3 3"/>
+     <circle cy="20" r="6" fill="#2388f5" stroke="white" stroke-width="2"/>
+     <circle cy="${y(points[months].cash)}" r="5" fill="#f28a00" stroke="white" stroke-width="2"/>
+    </g>
+   </svg>
+   <div class="nyMonths" role="group" aria-label="Xem lãi tích lũy theo tháng">
+    ${ticks.map(i=>`<button type="button" aria-pressed="${i===months}" onclick="selectInterestNy(this,${i},${points[i].boost},${points[i].cash},${x(i)},${y(points[i].boost)},${y(points[i].cash)})">${i} tháng</button>`).join('')}
+   </div>
+  </figure>
+  <p class="nyAssumptions">Giả định lãi suất không kỳ hạn ${ultraPercent(demand)}/năm và tiết kiệm 12 tháng ${ultraPercent(ultraReference)}/năm. Nếu góp đủ, các khoản gửi trong 6 tháng đầu hưởng ${ultraPercent(rates.early)}/năm, các khoản từ tháng thứ 7 tạm tính ${ultraPercent(rates.later)}/năm.</p>`
+}
+function selectInterestNy(button,months,boost,cash,x,yBoost,yCash){
+ const chart=button.closest('figure')
+ for(const option of chart.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button))
+ chart.querySelector('figcaption span').textContent=months+' tháng'
+ chart.querySelector('.nyBoostLine strong').textContent=money(boost)
+ chart.querySelector('.nyCashLine strong').textContent=money(cash)
+ const cursor=chart.querySelector('.nyCursor')
+ cursor.setAttribute('transform','translate('+x+' 0)')
+ cursor.children[1].setAttribute('cy',yBoost)
+ cursor.children[2].setAttribute('cy',yCash)
+}
+
+function productBenefitsNy(){
+ const benefit=(icon,caption)=>svg(icon,44)+caption
+ const items=[
+  [
+   benefit('<path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="18" r="2"/>','Góp linh hoạt<br>theo khả năng'),
+   benefit('<circle cx="13" cy="13" r="9"/><path d="M10 16l6-6M5 1v4M3 3h4"/><circle cx="10" cy="10" r="1.1"/><circle cx="16" cy="16" r="1.1"/>','Lãi suất tới<br>'+ultraPercent(ultraMax.early)+'/năm')
+  ],
+  [
+   benefit('<circle cx="12" cy="14" r="8"/><path d="M12 6Q7 6 7 1q5 0 5 5 0-5 5-5 0 5-5 5M10 12l2-2v8"/>','Bắt đầu từ<br>'+money(100000)),
+   benefit('<path d="M3 21v-5h6v-5h6V6h6v15H3Zm6-5v5m6-10v10M3 10l8-8M5 2h6v6"/>','Góp càng nhiều,<br>lãi suất càng cao')
+  ],
+  [
+   benefit('<path d="M10 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4M7 2v4m9-4v4M3 9h17"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/>','Góp tự động<br>theo lịch'),
+   benefit('<path d="M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5q4 0 9-3Z"/><path d="m8 12 3 3 5-6"/>','3 lượt<br>giữ chuỗi')
+  ]
+ ]
+ return `<ul class="nyBenefits">${items.map(pair=>`<li>${swapNy(...pair)}</li>`).join('')}</ul>`
+}
 function product(){
- screen('',`<section class="product">
+ screen('',`<section class="product nyHero">
  
  <button aria-label="Quay lại danh sách tiết kiệm" class="topback" onclick="navigateBackNy(exploreNy)">${back}</button>
- ${skyNy}${mascotNy}<h1>${swapNy('Sống trọn mơ ước, tiếp bước mục tiêu','Cam kết để hoàn thành mục tiêu')}</h1>
- <p>${swapNy('Ước mơ lớn khởi đầu từ nỗ lực nhỏ. Gửi góp Như Ý sẽ giúp bạn thực hiện hóa mục tiêu từ những khoản tiền tích lũy mỗi ngày.','Cam kết góp từ '+ultraMinText+' mỗi tháng để tiến gần hơn đến mục tiêu và hưởng lãi suất lên đến 8,0%/năm.')}</p>
- <div class="nyActions"> <button class="modeNy" role="switch" aria-checked="${ultra}" onclick="switchUltra()">${flame}<span>Như Ý Ultra · Lãi đến 8,0%/năm<small>Cam kết góp từ ${ultraMinText}/tháng trong 24 tháng</small></span><i></i></button>${btn('Bắt đầu ngay','begin()')}</div></section>
- ${compareNy()}
- <section class="info"><h2>Ưu điểm nổi trội</h2>${features.map(([a,b],i)=>`<div class="feature"><i>${icons[i]}</i><div><h3>${swapNy(a,ultraFeatures[i][0])}</h3><p>${swapNy(b,ultraFeatures[i][1])}</p></div></div>`).join('')}</section>
+ <div class="nyArtwork">${skyNy}${mascotNy}</div>
+ <div class="nyProductName">${swapNy('Tích Luỹ Như Ý','Tích Luỹ Như Ý Ultra')}</div>
+ <h1>${swapNy('Sống trọn mơ ước, tiếp bước mục tiêu','Cam kết để hoàn thành mục tiêu')}</h1>
+ <p>${swapNy('Ước mơ lớn khởi đầu từ nỗ lực nhỏ. Gửi góp Như Ý sẽ giúp bạn thực hiện hóa mục tiêu từ những khoản tiền tích lũy mỗi ngày.','Nghiêm túc cam kết hoàn thành<br>mục tiêu của chính mình và nhận<br>lãi suất lên tới 8.0%/năm')}</p>
+ ${productBenefitsNy()}
+ <div class="nyActions"> <button class="modeNy" role="switch" aria-checked="${ultra}" onclick="switchUltra()">${flame}<span><small>Cam kết với mục tiêu để nhận lãi đến 8,0%/năm cùng</small>Như Ý Ultra</span><i></i></button>${btn('Bắt đầu ngay','begin()')}</div></section>
+ <section class="whyNy"><div id="whyNy">${whyNy()}</div>
+ <button type="button" onclick="previewNy()">Công cụ tính lãi ${svg('<path d="M9 5l7 7-7 7"/>',16)}</button></section>
+ <section class="info" hidden><h2>Ưu điểm nổi trội</h2>${features.map(([a,b],i)=>`<div class="feature"><i>${icons[i]}</i><div><h3>${swapNy(a,ultraFeatures[i][0])}</h3><p>${swapNy(b,ultraFeatures[i][1])}</p></div></div>`).join('')}</section>
  <section class="info more"><h2 id="faqHeading">Tìm hiểu thêm</h2>
  <div class="faqSegments" role="radiogroup" aria-labelledby="faqHeading" onchange="document.getElementById('faqItems').innerHTML=faqItems(document.getElementById('faqUltra').checked)">
  <label><input id="faqBase" name="faqMode" type="radio" ${ultra?'':'checked'}>Như Ý</label>
@@ -76,9 +158,9 @@ function digitKeysNy(decimal=false){
 function dial(field,n,amounts){
  const alpha=field==='name'
  const keys=alpha?drawKeys('abc',!a.name):digitKeysNy()
- const quick=alpha?suggestions[a.cat].map(s=>btn(s,'pickWord(this)','word')).join(''):(amounts|| (field==='monthly'?[5,10,15]:n===2?a.ultra?[120,240,360]:[10,50,100]:a.ultra?[5,10,20]:[1,2,5])).map(v=>btn(money(v*M),'putNy('+v+'*M)','shortcut')).join('')
+ const quick=alpha?suggestions[a.cat].map(s=>btn(s,'pickWord(this)','word')).join(''):(amounts|| (n===2?a.ultra?[120,240,360]:[10,50,100]:a.ultra?[5,10,20]:[1,2,5])).map(v=>btn(money(v*M),'putNy('+v+'*M)','shortcut')).join('')
  return `<div class="pad ${alpha?'alpha':''}" data-field="${field}" data-next="${n+1}">
- <div class="accessory"><div class="words">${quick}</div>${iosKey('Xong','done accept')}</div>
+ <div class="accessory">${quick?'<div class="words">'+quick+'</div>':''}${iosKey('Xong','done accept')}</div>
  <div class="glass" onmousedown="event.preventDefault()"><div class="keyset">${keys}</div>${alpha?'<div class="kbFoot" aria-hidden="true">'+kbIcon['Ngôn ngữ']+kbIcon['Đọc chính tả']+'</div>':''}</div></div>`
 }
 function pickWord(b){putNy((a.cat?'':'Du lịch ')+b.textContent);$('.keyset').innerHTML=drawKeys()}
@@ -104,29 +186,14 @@ function keyNy(k){
  if($('.upper')||!e.value)$('.keyset').innerHTML=drawKeys('abc',!e.value)
 }
 
-function validateUltraTarget(submit=false){
- const input=$('#nyInput'),warn=$('#warn')
- const invalid=(submit||input.value!=='') && a.target<ultraMinTarget
- const message=invalid?'Với Như Ý Ultra, mục tiêu tối thiểu là '+money(ultraMinTarget)+'.':''
- if(warn.textContent!==message)warn.textContent=message
- input.setAttribute('aria-invalid',String(invalid))
- return !invalid
-}
 function openingMinimum(){return a.ultra?ultraMinMonthly:100000}
 function finishNy(){
  const field=$('.pad').dataset.field,v=a[field]
- if(field==='target'&&a.ultra&&!validateUltraTarget(true))return
- if(field==='monthly'&&v<ultraMinMonthly){
-  $('#warn').textContent='Với Như Ý Ultra, bạn cần góp từ '+ultraMinText+'/tháng.'
-  return
- }
  const minimum=field==='paid'?openingMinimum():100000
  if(field==='name'?!v.trim():v<minimum||field==='paid'&&v>Math.min(a.target,100*M)){
  $('#warn').textContent=field==='name'?'Hãy nhập tên mục tiêu.':field==='target'?'Nhập từ VND 100,000.':'Nhập từ '+money(minimum)+' đến '+money(Math.min(a.target,100*M))+'.';return
  }
  if(a.ultra&&field==='paid')syncUltraPlan()
- if(a.ultra&&field==='monthly'&&reviewEdit)syncUltraPlan()
- if(a.ultra&&!reviewEdit&&(field==='monthly'||field==='target'))a.paid=0
  if(reviewEdit){
   if(field==='target'&&v<a.paid){
    $('#warn').textContent='Mục tiêu phải từ '+money(a.paid)+' để không thấp hơn khoản gửi đầu tiên.'
@@ -138,12 +205,12 @@ function finishNy(){
 }
 function termCardNy(t,tiered,action){
  const date=end(t)
- return btn(`<span><strong>${t}</strong> tháng<small>${tiered?`<b>Các khoản gửi:</b>${ultraRatePoints()}`:'Tối đa '+fmt(baseRate(t))+'%/năm · Minh họa'}</small></span><time>Đến<br>${date.getDate()} tháng ${date.getMonth()+1}<br>${date.getFullYear()}</time>`,action,'termNy')
+ return btn(`<span><strong>${t}</strong> tháng<small>${tiered?`<b>Các khoản gửi:</b>${depositRatePoints(false,anRates)}`:'Tối đa '+fmt(baseRate(t))+'%/năm · Minh họa'}</small></span><time>Đến<br>${date.getDate()} tháng ${date.getMonth()+1}<br>${date.getFullYear()}</time>`,action,'termNy')
 }
-function ultraRatePoints(full=false){
+function depositRatePoints(full,{early,margin}){
  const first=full?'Các khoản gửi trong 6 tháng đầu':'Trong 6 tháng đầu'
  const later=full?'Các khoản gửi từ tháng thứ 7':'Từ tháng thứ 7'
- return `<span class="ratePoint">${first}: <b>${ultraPercent(ultraEarly)}/năm</b></span><span class="ratePoint">${later}: <b>Thả nổi +${fmt(ultraMargin)}%/năm</b></span>`
+ return `<span class="ratePoint">${first}: <b>${ultraPercent(early)}/năm</b></span><span class="ratePoint">${later}: <b>Thả nổi +${fmt(margin)}%/năm</b></span>`
 }
 function chooseEditCategory(){
  const options=categories.map((label,i)=>btn(goalIcons[i]+label,'selectEditCategory('+i+')','category')).join('')
@@ -154,29 +221,16 @@ function selectEditCategory(category){
  legacy(1)
 }
 function entryNy(n){
- const field=n===2&&a.ultra?a.basis:({1:'name',2:'target',4:'paid'})[n],alpha=n===1
- const heading=field==='monthly'?'Mỗi tháng, tôi có thể góp':a.ultra&&n===2?'Tôi muốn tích luỹ được':reviewEdit?.plan?(n===2?'Tôi cần tiết kiệm':'Để bắt đầu, tôi sẽ gửi'):alpha?'Mục tiêu của tôi là':n===2?'Để thực hiện mục tiêu, tôi sẽ tiết&nbsp;kiệm':'Để khởi động kế hoạch, tôi sẽ gửi&nbsp;trước'
+ const field=({1:'name',2:'target',4:'paid'})[n],alpha=n===1
+ const heading=reviewEdit?.plan?(n===2?'Tôi cần tiết kiệm':'Để bắt đầu, tôi sẽ gửi'):alpha?'Mục tiêu của tôi là':n===2?'Để thực hiện mục tiêu, tôi sẽ tiết&nbsp;kiệm':'Để khởi động kế hoạch, tôi sẽ gửi&nbsp;trước'
+ const previousStep=a.ultra&&n===4?2:n-1
  const categoryEdit=alpha&&reviewEdit?btn(categories[a.cat],'chooseEditCategory()','goalCategoryEdit'):''
- oldScreen(`${categoryEdit}<h1>${heading}</h1><div class="blueInput">${alpha?'':'VND '}<input id="nyInput" maxlength="${alpha?36:16}" aria-label="${alpha?'Tên mục tiêu':'Số tiền đồng'}" inputmode="${alpha?'text':'numeric'}" placeholder="${alpha?a.cat?categories[a.cat]:'Du lịch ...':field==='monthly'?'Số tiền mỗi tháng':n===2?'Số tiền cần đạt':'0'}"></div>${n===4&&!a.ultra?'<p>Số tiền tối thiểu là VND '+vndNumber(openingMinimum())+'</p>':''}<div role="alert" id="warn" class="error"></div><div class="entryEnd">${alpha?landscape(a,true):n===4?'<b>Từ tài khoản</b><div class="sourceNy">'+icons[1]+' •• 3016 <span>VND 100,000,000</span></div>':''}</div>`,dial(field,n),a.ultra&&n===2?'go(6)':reviewEdit?'returnToReview(false)':'legacy('+(n-1)+')')
+ oldScreen(`${categoryEdit}<h1>${heading}</h1><div class="blueInput">${alpha?'':'VND '}<input id="nyInput" maxlength="${alpha?36:16}" aria-label="${alpha?'Tên mục tiêu':'Số tiền đồng'}" inputmode="${alpha?'text':'numeric'}" placeholder="${alpha?a.cat?categories[a.cat]:'Du lịch ...':n===2?'Số tiền cần đạt':'0'}"></div>${n===4&&!a.ultra?'<p>Số tiền tối thiểu là VND '+vndNumber(openingMinimum())+'</p>':''}<div role="alert" id="warn" class="error"></div><div class="entryEnd">${alpha?landscape(a,true):n===4?'<b>Từ tài khoản</b><div class="sourceNy">'+icons[1]+' •• 3016 <span>VND 100,000,000</span></div>':''}</div>`,dial(field,n),reviewEdit?'returnToReview(false)':'legacy('+previousStep+')')
  const e=$('#nyInput')
- const ultraTarget=a.ultra&&field==='target'
- const monthlyHint=a.ultra&&field==='monthly'
- if(monthlyHint){
-  $('#warn').insertAdjacentHTML('afterend','<div id="ultraMonthlyHint" role="status"></div>')
-  e.setAttribute('aria-describedby','warn ultraMonthlyHint')
- }
- if(ultraTarget)e.setAttribute('aria-describedby','warn')
  e.oninput=()=>{
   a[field]=alpha?e.value:val(e)
-  if(!alpha)e.value=a[field]?vndNumber(a[field]):ultraTarget&&/\d/.test(e.value)?'0':''
-  if(ultraTarget)validateUltraTarget()
-  else $('#warn').textContent=field==='monthly'&&e.value&&a.monthly<ultraMinMonthly?'Với Như Ý Ultra, bạn cần góp từ '+ultraMinText+'/tháng.':''
-  if(monthlyHint){
-   const hint=$('#ultraMonthlyHint')
-   const show=a.monthly>ultraMinMonthly
-   hint.classList.toggle('planFeedback',show)
-   hint.textContent=show?'Tháng nào thu nhập giảm, bạn chỉ cần góp '+ultraMinText+' để giữ lãi suất Ultra.':''
-  }
+  if(!alpha)e.value=a[field]?vndNumber(a[field]):''
+  $('#warn').textContent=''
   document.querySelectorAll('.word').forEach(b=>b.classList.toggle('chosen',a.name===(a.cat?'':'Du lịch ')+b.textContent))
  }
  e.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing)finishNy()}
@@ -241,7 +295,7 @@ function updatePlanAmounts(){
  $('.planStep:last-child').disabled=(monthly?a.monthly:a.target)+M>999999999999
 }
 function explainPlan(){
- const note=a.ultra?'Trong 24 tháng đầu, mức góp mỗi tháng tối thiểu là '+ultraMinText+'. Gợi ý theo ngày được tính bằng mức góp tháng chia cho 30, làm tròn lên.':'Vui lòng lưu ý bạn sẽ không thể gửi tiền trong 30 ngày cuối kỳ.'
+ const note=a.ultra?'Trong tối đa 24 tháng đầu, mức góp mỗi tháng tối thiểu là '+ultraMinText+'. Gợi ý theo ngày được tính bằng mức góp tháng chia cho 30, làm tròn lên.':'Vui lòng lưu ý bạn sẽ không thể gửi tiền trong 30 ngày cuối kỳ.'
  sheet('Số tiền gợi ý được tính như thế nào?',`<div class="planHelp">${svg('<rect x="2" y="2" width="13" height="20" rx="1"/><path d="M5 6h7v3H5zM5 13h.1m3 0h.1m3 0h.1M5 17h.1m3 0h.1m3 0h.1M17 16l5-6m-5 0h.1m5 6h.1"/>',48)}
  <h2>Số tiền gợi ý được tính như thế nào?</h2><p>Đây là số tiền bạn cần tích luỹ để đạt mục tiêu, chưa bao gồm tiền lãi. ${note}</p>
  ${btn('OK, tôi hiểu rồi','hide()')}</div>`)
@@ -315,13 +369,14 @@ function syncUltraPlan(){
 }
 function begin(seedMonthly=0,seedTerm=0){
  reviewEdit=null
- a={ultra,maturity:0,cat:ultra?5:0,name:ultra?'Như Ý Ultra':'',target:0,paid:0,term:0,freq:2,repeat:0,start:'',active:false}
+ a={ultra,maturity:0,cat:0,name:'',target:0,paid:0,term:0,freq:2,repeat:0,start:'',active:false}
  if(ultra){
   a.basis='monthly'
+  a.term=seedTerm
   a.monthly=seedMonthly
   a.target=seedMonthly*seedTerm
  }
- legacy(ultra?2:0)
+ legacy(0)
 }
 function oldScreen(body,actions,prev,label=''){
  page=7
@@ -333,7 +388,7 @@ function oldScreen(body,actions,prev,label=''){
   if(reviewEdit.field)main.firstElementChild.classList.add('editFieldNy')
   return
  }
- screen(a.ultra&&!label?'<span class="ultraNav">Như Ý Ultra</span>':label,body,actions,prev)
+ screen(a.ultra&&$('#phone').dataset.old&&!label?'<span class="ultraNav">Như Ý Ultra</span>':label,body,actions,prev)
  if(a.ultra&&$('#phone').dataset.old==='2'){
   $('header button:last-child').replaceWith(document.createElement('span'))
   return
@@ -345,18 +400,19 @@ const nyAdjusted=4.55
 const baseRate=t=>t<6?4.55:t<12?6.05:t===12?6.25:5.35
 const formatDayNy=day=>new Date(day*86400000).toLocaleDateString('vi-VN',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'})
 const dayNy=i=>{const d=end(i);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
-function forecastNy(payments,boost,laterRate=null){
+function forecastNy(payments,boost,reference=ultraReference){
  const last=dayNy(payments.length)
  let principal=0,interest=0
  payments.forEach((deposit,i)=>{
   const from=dayNy(i),days=last-from
   principal+=deposit
-  const rate=boost ? (i<6?ultraEarly:laterRate) : (payments.length>=6 && days<180 ? nyAdjusted : baseRate(payments.length))
+  const rates=boost?ultraRates(deposit,payments.length,reference):null
+  const rate=boost ? (i<6?rates.early:rates.later) : (payments.length>=6 && days<180 ? nyAdjusted : baseRate(payments.length))
   if(rate!==null)interest+=deposit*rate*days/36500
  })
  return {principal,interest:Math.round(interest)}
 }
-const maxNyRate=Math.max(...nyTerms.map(baseRate))
+
 // Embedded viewers (including Teams srcdoc) must not change the host's history.
 const usePageHistory=window===window.top && /^https?:$/.test(location.protocol)
 let returnNy
@@ -412,4 +468,212 @@ function editMonthlyNy(el){
  while(pos<el.value.length && count<digits)if(/\d/.test(el.value[pos++]))count++
  el.setSelectionRange(pos,pos)
  updateNy()
+}
+
+// Ultra combines both inputs and uses the same forecast as the comparison page.
+function ultraPlanner(editTerm=false){
+ const quickAmounts=ultraTiers.map(([limit])=>limit/M)
+ const bonusHint=(threshold,bonus,total=false)=>`Từ ${threshold}, lãi suất tăng thêm ${total?'tổng ':''}${ultraPercent(bonus)}/năm.`
+ const monthlyHints=ultraTiers.slice(1).map(([limit,bonus],i)=>({
+  limit,text:bonusHint(money(limit)+'/tháng',bonus,i>0)
+ }))
+ const termPosition=(ultraTermThreshold-ultraMinTerm)/(60-ultraMinTerm)
+ const termLabels=`<span>${ultraMinTerm} tháng</span><button type="button" id="upMilestone" style="--position:${termPosition}">${ultraTermThreshold} tháng</button><span>60 tháng</span>`
+ oldScreen(`<section class="upPlan">
+  <label for="up-monthly">Mỗi tháng, tôi có thể góp</label>
+  <div class="upEntry">VND <input id="up-monthly" inputmode="numeric" placeholder="Số tiền mỗi tháng" autocomplete="off" maxlength="16" aria-describedby="upHint"></div>
+  <div id="upHint" role="status"></div>
+  <label for="up-term">Trong thời gian</label>
+  <div class="upEntry"><input id="up-term" inputmode="numeric" placeholder="Số tháng" autocomplete="off" maxlength="2"><span> tháng</span></div>
+  <input id="range-term" type="range" aria-label="Trong thời gian" min="${ultraMinTerm}" max="60" step="1">
+  <div class="upEnds">${termLabels}</div>
+  <div id="upTermHint"></div>
+  <div id="upError" role="alert"></div>
+  <div class="upCard" aria-live="polite">
+   <div class="upRow"><div>Lãi dự kiến<output id="upInterest"></output></div><div>Tổng gốc và lãi<output id="upTotal"></output></div></div>
+   <div class="upRates"><h3>Chi tiết lãi suất</h3>
+    <div class="upRow">
+     <div>Các khoản trong 6 tháng đầu<b id="upRate"></b></div>
+     <div>Các khoản từ tháng thứ <span class="upHelp">7<button type="button" aria-label="Cách tính lãi suất từ tháng thứ 7" aria-haspopup="dialog">${help}</button></span>
+      <b id="upLater" aria-describedby="upFormula"></b>
+     </div>
+    </div>
+    <div id="upFormula">(*) Giả định lãi suất tiết kiệm 12 tháng là ${ultraPercent(ultraReference)}/năm</div>
+   </div>
+  </div>
+ </section>`,dial('monthly',2,quickAmounts),'legacy(0)',' ')
+ const pad=$('.pad'),card=$('.upRates'),amount=$('#up-monthly'),termInput=$('#up-term')
+ card.querySelector('.upHelp button').onclick=()=>{
+  sheet('Lãi suất từ tháng thứ 7',`<p>Lãi suất mỗi khoản góp từ tháng thứ 7 = lãi suất tiết kiệm 12 tháng tại ngày góp + ${ultraPercent(ultraRates(ultraMinMonthly,ultraMinTerm).margin)}/năm + lãi suất thưởng theo số tiền góp của tháng đó và kỳ hạn cho đến ngày tất toán.</p>`+btn('Đã hiểu','hide()'))
+ }
+ function previewRates(monthly,term){
+  return ultraRates(monthly>=ultraMinMonthly?monthly:ultraMinMonthly,term>=ultraMinTerm&&term<=60?term:ultraMinTerm)
+ }
+ let lastRate=previewRates(a.monthly,a.term).early
+ const interest=$('#upInterest'),box=card.parentElement
+ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+ let rewardTimer,frame,target=null,displayed=0
+ function countInterest(total,increased){
+  if(total===target)return
+  const previous=target
+  target=total
+  interest.textContent=total?money(total):'VND --'
+  if(reduceMotion.matches||!total||total<previous||(!increased&&!frame)){
+   if(frame)cancelAnimationFrame(frame)
+   frame=null
+   interest.removeAttribute('data-count')
+   displayed=total
+   return
+  }
+  if(frame)return
+  const start=performance.now(),from=displayed
+  function tick(now){
+   const progress=Math.min(1,(now-start)/1000)
+   displayed=Math.round(from+(target-from)*(1-(1-progress)**3))
+   if(progress<1&&interest.isConnected){
+    interest.dataset.count=money(displayed)
+    frame=requestAnimationFrame(tick)
+   }else{
+    interest.removeAttribute('data-count')
+    frame=null
+   }
+  }
+  tick(start)
+ }
+ function burstConfetti(){
+  if(reduceMotion.matches)return
+  const colors=['#1bcb8d','#3395ff','#ffb529','#995cff','#ff6489']
+  const width=box.clientWidth,height=box.clientHeight
+  for(const side of [-1,1]){
+   for(let i=0;i<24;i++){
+    const piece=document.createElement('i')
+    piece.className='upConfetti'
+    piece.setAttribute('aria-hidden','true')
+    piece.style[side===1?'left':'right']='3px'
+    piece.style.backgroundColor=colors[i%colors.length]
+    piece.style.setProperty('--dx',side*width*(.08+Math.random()*.74)+'px')
+    piece.style.setProperty('--dy',-height*(.48+Math.random()*.56)+'px')
+    piece.style.setProperty('--spin',side*(360+Math.random()*540)+'deg')
+    piece.style.animationDelay=Math.random()*130+'ms'
+    piece.style.animationDuration=1050+Math.random()*450+'ms'
+    piece.onanimationend=()=>piece.remove()
+    box.append(piece)
+   }
+  }
+ }
+ const earlyLabel=card.querySelector('#upRate'),laterLabel=card.querySelector('#upLater')
+ let rateTimer
+ function hideReward(){
+  clearTimeout(rateTimer)
+  delete earlyLabel.dataset.count
+  delete laterLabel.dataset.count
+  clearTimeout(rewardTimer)
+  box.querySelectorAll('.upConfetti').forEach(piece=>piece.remove())
+  card.style.removeProperty('--rate-gain')
+  card.style.removeProperty('--short-gain')
+  card.classList.remove('rateUp')
+ }
+ function highlightIncrease({early:rate,later}){
+  const gain=rate-lastRate
+  lastRate=rate
+  if(!gain)return
+  hideReward()
+  if(gain<0)return
+  card.style.setProperty('--rate-gain',JSON.stringify('+'+ultraPercent(gain)+'/năm'))
+  card.style.setProperty('--short-gain',JSON.stringify('+'+ultraPercent(gain)))
+  void card.offsetWidth // Restart the animation when crossing consecutive tiers.
+  card.classList.add('rateUp')
+  if(!reduceMotion.matches){
+   // Keep the final values in the DOM while both counters advance in tenths.
+   const steps=Math.round(gain*10)
+   function countRates(step){
+    const remaining=(steps-step)/10
+    earlyLabel.dataset.count=ultraPercent(rate-remaining)+'/năm'
+    laterLabel.dataset.count=ultraPercent(later-remaining)+'/năm (*)'
+    if(step<steps)rateTimer=setTimeout(()=>countRates(step+1),step===0?520:600/steps)
+   }
+   countRates(0)
+   if(target)burstConfetti()
+  }
+  rewardTimer=setTimeout(hideReward,1800)
+ }
+ const termRange=$('#range-term')
+ termRange.style.setProperty('--tier-dots',`radial-gradient(circle at calc(13px + (100% - 26px)*${termPosition}) 50%, white 1.6px, transparent 2.1px)`)
+ for(const el of [termRange,termInput,$('#upMilestone')])el.setAttribute('aria-describedby','upTermHint')
+ $('#upMilestone').onclick=()=>{
+  termRange.value=ultraTermThreshold
+  termRange.dispatchEvent(new Event('input'))
+ }
+ let active=editTerm?'term':'monthly'
+ const shortcuts=[...pad.querySelectorAll('.shortcut')]
+ function activate(key){
+  active=key
+  pad.querySelector('.words').hidden=key!=='monthly'
+ }
+ activate(active)
+ function refresh(submit=false){
+  const m=a.monthly,t=a.term,valid=m>=ultraMinMonthly,ready=valid&&t>=ultraMinTerm&&t<=60
+  termRange.value=t||termRange.min
+  $('#upTermHint').textContent=t&&t<ultraTermThreshold?bonusHint(ultraTermThreshold+' tháng',ultraTermBonus):''
+  termRange.style.setProperty('--fill',(termRange.valueAsNumber-termRange.min)/(termRange.max-termRange.min)*100+'%')
+  const next=monthlyHints.find(({limit})=>limit>m)
+  const rates=previewRates(m,t)
+  const amountError=!valid&&(submit||amount.value!=='')
+  amount.setAttribute('aria-invalid',String(amountError))
+  $('#upHint').textContent=amountError?'Góp tối thiểu '+ultraMinText+'/tháng.':valid&&next?next.text:''
+  $('#upError').textContent=!ready&&valid&&(submit||termInput.value)?'Chọn kỳ hạn từ 13 đến 60 tháng.':''
+  const result=ready?forecastNy(Array(t).fill(m),true):null
+  countInterest(result?.interest??0,ready&&rates.early>lastRate)
+  $('#upTotal').textContent=ready?money(result.principal+result.interest):'VND --'
+  earlyLabel.textContent=ultraPercent(rates.early)+'/năm'
+  laterLabel.textContent=ultraPercent(rates.later)+'/năm (*)'
+  highlightIncrease(rates)
+  return ready
+ }
+ function done(){
+  if(!refresh(true))return (a.monthly<ultraMinMonthly?amount:termInput).focus()
+  if(!reviewEdit)a.paid=0
+  chooseTerm(a.term)
+ }
+ for(const key of ['monthly','term']){
+  const input=$('#up-'+key)
+  function set(v){
+   a[key]=v
+   if(!v)hideReward()
+   input.value=v?vndNumber(v):key==='monthly'&&input.value==='0'?'0':''
+   if(key==='term')input.style.width=v?'calc('+String(v).length+'ch + 2px)':'100%'
+   refresh()
+  }
+  input.parentElement.onclick=()=>input.focus({preventScroll:true})
+  input.onfocus=()=>activate(key)
+  input.oninput=()=>set(val(input))
+  input.onkeydown=e=>{if(e.key==='Enter')done()}
+  if(key==='term'){
+   termRange.oninput=termRange.onclick=()=>{activate(key);set(termRange.valueAsNumber)}
+  }
+  set(a[key]||0)
+ }
+ pad.onmousedown=e=>e.preventDefault()
+ pad.onclick=e=>{
+  const key=e.target.closest('button')
+  if(!key)return
+  if(key.matches('.shortcut')){
+   amount.value=quickAmounts[shortcuts.indexOf(key)]*M
+   amount.dispatchEvent(new Event('input'))
+   amount.focus({preventScroll:true})
+   return
+  }
+  const label=key.getAttribute('aria-label')
+  if(label==='Xong')return done()
+  const input=$('#up-'+active)
+  input.focus({preventScroll:true})
+  if(label==='Xóa'&&input.selectionStart===input.selectionEnd){
+   const pos=input.selectionStart
+   input.setRangeText('',Math.max(0,pos-(input.value[pos-1]===','?2:1)),pos,'end')
+  }else input.setRangeText(label==='Xóa'?'':label,input.selectionStart,input.selectionEnd,'end')
+  input.value=input.value.replace(/\D/g,'').slice(0,active==='term'?2:12)
+  input.dispatchEvent(new Event('input'))
+ }
+ pad.querySelectorAll('button').forEach(b=>b.removeAttribute('onclick'))
+ $('#up-'+active).focus({preventScroll:true})
 }
