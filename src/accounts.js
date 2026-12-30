@@ -138,7 +138,7 @@ function legacy(n){
  if(n===9)return oldScreen(tickNy+heading('Đặt lịch thành công!')+'<p>Lịch gửi tự động sẽ bắt đầu vào '+a.start.split('-').reverse().join('/')+'.</p>',btn('Hoàn thành','legacy(10)'),'legacy(10)')
  if(n===10)return oldScreen(btn('+　Tạo mục tiêu mới','begin()','goalCard')+saved.map((g,i)=>btn(landscape(g)+'<strong>'+esc(g.name)+(g.ultra?' · Ultra':'')+'</strong><small>'+Math.floor(100*g.paid/g.target)+'% · '+money(g.paid)+' / '+money(g.target)+'</small>','a=saved['+i+'];legacy(11)','line')).join(''),'','go(6)','Tích lũy Như Ý')
  if(n===11)return oldScreen(art+'<div class="meter" style="--pct:'+Math.min(100,100*a.paid/a.target)+'%"><b>'+Math.floor(100*a.paid/a.target)+'%<small>Hoàn thành</small></b></div><p class="center">Đến '+endDate(a.term)+(a.active?'<br>Lịch gửi kế tiếp '+a.start.split('-').reverse().join('/'):'')+'</p>'+pair('Bạn đã tiết kiệm',money(a.paid))+(a.ultra?'':pair('Lãi ước tính','Chưa mô phỏng'))+pair('Số tiền cần đạt',money(a.target))+(a.ultra?streakNy():''),btn('Gửi thêm ngay','oldEdit(false)')+btn('Quản lý','legacy(12)','secondary'),'legacy(10)',goalName)
- if(n===12)return oldScreen(art+btn('Gửi tiền tự động',a.active?'a.active=false;legacy(12)':'legacy(7)',a.active?'line enabled':'line')+btn('Lịch gửi định kỳ '+(a.active?money(a.repeat)+'/'+['ngày','tuần','tháng'][a.freq]:'')+' ›','legacy(7)','line')+btn('Thay đổi số tiền mục tiêu ›','oldEdit(true)','line')+btn('Đóng mục tiêu ›','closeOld()','line'),'','legacy(11)',goalName)
+ if(n===12)return oldScreen(art+btn('Gửi tiền tự động',a.active?'a.active=false;legacy(12)':'legacy(7)',a.active?'line enabled':'line')+btn('Lịch gửi định kỳ '+(a.active?money(a.repeat)+'/'+['ngày','tuần','tháng'][a.freq]:'')+' ›','legacy(7)','line')+(a.ultra?btn('Thay đổi số tiền góp mỗi tháng ›','editUltraMonthly()','line',a.contributions.length>=a.term):btn('Thay đổi số tiền mục tiêu ›','oldEdit(true)','line'))+btn('Đóng mục tiêu ›','closeOld()','line'),'','legacy(11)',goalName)
 }
 function end(t,offset=0){const d=new Date(),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+t);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())+offset);return d}
 function iso(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -208,6 +208,38 @@ function suggestRepeat(i=a.freq){a.freq=i;a.repeat=a.ultra&&i===2?ultraPlanAt(a.
 function projectOld(){let gap=a.target-a.paid-countOld()*a.repeat;$('.scene').classList.toggle('low',gap>0);$('#projection').textContent=gap>0?'Cần thêm '+money(gap)+' để đạt mục tiêu':'Bạn sẽ tiết kiệm đủ '+money(a.target);$('footer button').disabled=!a.repeat}
 function sourceOld(){sheet('Chúng tôi sẽ tự động gửi tiền vào mục tiêu theo lịch','<p>Bạn có thể dừng hoặc thay đổi lịch bất cứ lúc nào.</p>'+pair('Tài khoản thanh toán','•••• 3016')+btn('OK, tôi hiểu rồi','confirmSchedule()'))}
 function confirmSchedule(){sheet('Xác nhận gửi tiền tự động',pair(esc(a.name),money(a.repeat)+'/'+['ngày','tuần','tháng'][a.freq])+'<small>Lịch minh họa, không trích tiền thật.</small>'+btn('Xác nhận','a.active=true;legacy(9)'))}
+function editUltraMonthly(){
+ const start=a.contributions.length
+ const remaining=a.term-start
+ if(remaining<=0)return
+ const lost=statusNy(a.contributions).lost
+ // Keep the original deposit dates and term for both rate tiers.
+ const interest=monthly=>forecastNy(Array(a.term).fill(monthly),true,ultraReference,start).interest
+ const current=interest(a.monthly)
+ sheet('Thay đổi số tiền góp mỗi tháng',
+  amount(a.monthly,'')+'<div id="monthlyNotice" aria-live="polite"></div>'+
+  btn('Xác nhận','','primary',true))
+ const input=modal.querySelector('input'),notice=$('#monthlyNotice'),confirm=modal.querySelector('.primary')
+ input.setAttribute('aria-describedby','monthlyNotice')
+ input.addEventListener('input',()=>{
+  const value=val(input),invalid=value<ultraMinMonthly
+  confirm.disabled=invalid||value===a.monthly
+  input.setAttribute('aria-invalid',String(invalid))
+  notice.innerHTML=invalid?'<p class="error">Mức góp tối thiểu là '+ultraMinText+'/tháng.</p>':''
+  if(confirm.disabled)return
+  if(value<a.monthly&&!lost){
+   const difference=current-interest(value)
+   notice.innerHTML='<p class="error">Bạn sẽ mất số tiền lợi nhuận dự kiến là <strong>'+money(difference)+'</strong></p>'
+  }
+ })
+ confirm.onclick=()=>{
+  const value=val(input)
+  if(value<ultraMinMonthly||value===a.monthly)return
+  a.monthly=value
+  a.target=a.paid+remaining*value
+  legacy(11)
+ }
+}
 function oldEdit(change){
  if(!change&&a.ultra){
   const {lost,need,debt}=statusNy(a.contributions)

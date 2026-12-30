@@ -460,10 +460,11 @@ const nyAdjusted=4.55
 const baseRate=t=>t<6?4.55:t<12?6.05:t===12?6.25:5.35
 const formatDayNy=day=>new Date(day*86400000).toLocaleDateString('vi-VN',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'})
 const dayNy=i=>{const d=end(i);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
-function forecastNy(payments,boost,reference=ultraReference){
+function forecastNy(payments,boost,reference=ultraReference,startMonth=0){
  const last=dayNy(payments.length)
  let principal=0,interest=0
  payments.forEach((deposit,i)=>{
+  if(i<startMonth)return
   const from=dayNy(i),days=last-from
   principal+=deposit
   const rates=boost?ultraRates(deposit,payments.length,reference):null
