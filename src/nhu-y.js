@@ -262,10 +262,12 @@ function termCardNy(t,tiered,action){
  const date=end(t)
  return btn(`<span><strong>${t}</strong> tháng<small>${tiered?`<b>Các khoản gửi:</b>${depositRatePoints(false,anRates)}`:'Tối đa '+fmt(baseRate(t))+'%/năm · Minh họa'}</small></span><time>Đến<br>${date.getDate()} tháng ${date.getMonth()+1}<br>${date.getFullYear()}</time>`,action,'termNy')
 }
-function depositRatePoints(full,{early,margin}){
+function depositRatePoints(full,rates){
+ const {early,margin}=rates
+ const reference=rates===anRates?'Thả nổi +':'Lãi suất tiết kiệm 12 tháng + '
  const first=full?'Các khoản gửi trong 6 tháng đầu':'Trong 6 tháng đầu'
  const later=full?'Các khoản gửi từ tháng thứ 7':'Từ tháng thứ 7'
- return `<span class="ratePoint">${first}: <b>${ultraPercent(early)}/năm</b></span><span class="ratePoint">${later}: <b>Thả nổi +${fmt(margin)}%/năm</b></span>`
+ return `<span class="ratePoint">${first}: <b>${ultraPercent(early)}/năm</b></span><span class="ratePoint">${later}: <b>${reference}${fmt(margin)}%/năm</b></span>`
 }
 function chooseEditCategory(){
  const options=goalOptionsNy('selectEditCategory')
@@ -546,7 +548,7 @@ function ultraPlanner(editTerm=false){
   <div id="upTermHint"></div>
   <div id="upError" role="alert"></div>
   <div class="upCard" aria-live="polite">
-   <div class="upRow"><div>Lãi dự kiến<output id="upInterest"></output></div><div>Tổng gốc và lãi<output id="upTotal"></output></div></div>
+   <div class="upRow"><div>Lãi dự kiến (*)<output id="upInterest" aria-describedby="upFormula"></output></div><div>Tổng gốc và lãi<output id="upTotal"></output></div></div>
    <div class="upRates"><h3>Chi tiết lãi suất</h3>
     <div class="upRow">
      <div>Các khoản trong 6 tháng đầu<b id="upRate"></b></div>
@@ -554,7 +556,7 @@ function ultraPlanner(editTerm=false){
       <b id="upLater" aria-describedby="upFormula"></b>
      </div>
     </div>
-    <div id="upFormula">(*) Giả định lãi suất tiết kiệm 12 tháng là ${ultraPercent(ultraReference)}/năm</div>
+    <div id="upFormula">(*) Lãi suất dự kiến tính theo giả định lãi suất tiết kiệm 12 tháng là ${ultraPercent(ultraReference)}/năm</div>
    </div>
   </div>
  </section>`,dial('monthly',2,quickAmounts),'legacy(0)',' ')
