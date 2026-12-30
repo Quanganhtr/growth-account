@@ -71,7 +71,7 @@ function productBenefitsNy(){
   ],
   [
    benefit('<path d="M10 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4M7 2v4m9-4v4M3 9h17"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/>','Góp tự động<br>theo lịch'),
-   benefit('<path d="M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5q4 0 9-3Z"/><path d="m8 12 3 3 5-6"/>','3 lượt<br>giữ chuỗi')
+   benefit('<path d="M12 2c3 2 6 3 9 3v6q0 7-9 11-9-4-9-11V5q4 0 9-3Z"/><path d="m8 12 3 3 5-6"/>','Phù hợp từ<br>5 Triệu/tháng')
   ]
  ]
  return `<ul class="nyBenefits">${items.map(pair=>`<li>${swapNy(...pair)}</li>`).join('')}</ul>`
@@ -98,6 +98,21 @@ function product(){
  syncStatusNy()
 }
 const categories=['Một kỳ nghỉ','Một món đồ','Mục tiêu học tập','Quỹ dự phòng','Dịp đặc biệt','Mục tiêu khác']
+const ultraGoals=[
+ {cat:3,label:'Quỹ dự phòng'},
+ {cat:2,label:'Giáo dục - Học phí cho con'},
+ {cat:6,label:'Mua ô tô, thiết bị giá trị lớn'},
+ {cat:7,label:'Sửa nhà'},
+ {cat:0,label:'Du lịch gia đình'},
+ {cat:5,label:'Mục tiêu khác'}
+]
+function goalLabelNy(cat){
+ return a.ultra?ultraGoals.find(goal=>goal.cat===cat).label:categories[cat]
+}
+function goalOptionsNy(action){
+ const goals=a.ultra?ultraGoals:categories.map((label,cat)=>({label,cat}))
+ return goals.map(({cat,label})=>btn(goalIconNy(cat,a.ultra)+'<span>'+label+'</span>',action+'('+cat+')',a.ultra?'category ultraGoal':'category')).join('')
+}
 const goalIcons=[
  ['#edf8f3',`<path fill="#36c55d" stroke="none" d="M25 30l5-1 8 2-10 3z"/>
  <path fill="#fff" d="M10 30l4-1 5 7 31-8.4q4-1 6 2.6c5-.8 7 5.8 2 7.7L28 46Q16 49 12 38Z"/>
@@ -114,8 +129,48 @@ const goalIcons=[
  <path fill="#313035" stroke="none" d="M15 40Q35 36 55 40v1H15Z"/>`],
  ['#fff8ef',`<path fill="white" d="M29 27L19 49q-1 3 2 2l24-9Z"/><path fill="#f8ba62" stroke="none" d="M26 36l10 9-8 3-5-5Z"/>
  <ellipse cx="37" cy="34" rx="11" ry="2.2" transform="rotate(45 37 34)" fill="black"/><g stroke="#f9d599"><path d="M36 31q4-5 0-8M39 34l5-5m-2 6q4-4 6 0"/><circle cx="40" cy="18" r="2.2" fill="#f9d599"/><circle cx="53" cy="31" r="2" fill="#f9d599"/><path d="M31 19h.5m22 21h.5" stroke-width="3"/></g><path fill="#f7b650" stroke="none" d="M49 17h6v6h-6z"/>`],
- ['#f3fefe',`<path d="M19 54V25h26l-7 9 7 9H19" fill="#4ab8b8"/><path d="M47 31h5m-3-4h5" stroke="#4ab8b8" stroke-width="2"/>`]
-].map(([bg,art])=>`<svg aria-hidden="true" viewBox="0 0 70 70"><circle cx="35" cy="35" r="35" fill="${bg}"/><g fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`)
+ ['#f3fefe',`<path d="M19 54V25h26l-7 9 7 9H19" fill="#4ab8b8"/><path d="M47 31h5m-3-4h5" stroke="#4ab8b8" stroke-width="2"/>`],
+].map(([bg,art])=>drawGoalIcon(bg,art))
+
+function drawGoalIcon(bg,art){
+ return `<svg aria-hidden="true" viewBox="0 0 70 70"><circle cx="35" cy="35" r="35" fill="${bg}"/><g fill="none" stroke="#111" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${art}</g></svg>`
+}
+
+const ultraGoalIcons={
+ // Emergency fund
+ 3:drawGoalIcon('#f5f1ff',`<path fill="white" d="M32 14q9 6 17 7v12q0 13-17 22-17-9-17-22V21q8-1 17-7Z"/>
+ <path fill="#9874df" stroke="none" d="M32 19q6 4 13 5v9q0 10-13 17-13-7-13-17v-9q7-1 13-5Z"/>
+ <path stroke="white" stroke-width="2.6" d="m25 33 5 5 9-10"/>
+ <circle cx="47" cy="45" r="10" fill="#ffcf65"/><path d="M50 41h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-4m3-10v2m0 8v2"/>`),
+ // Tuition
+ 2:drawGoalIcon('#eef8ff',`<path fill="white" d="M49 43H23a5 5 0 0 0 0 10h26q-3-5 0-10Z"/>
+ <path stroke="#17aafa" stroke-width="2" d="M23 48h19"/>
+ <path fill="#17aafa" stroke="none" d="M21 26v10q13 10 26 0V26Z"/>
+ <path fill="white" d="m13 25 21-10 21 10-21 10Z"/><path d="m34 25 17 4v10"/>
+ <path fill="#17aafa" stroke="none" d="M51 36l-2 7h4Z"/><circle fill="#17aafa" stroke="none" cx="51" cy="37" r="2.2"/>`),
+ // Car
+ 6:drawGoalIcon('#fff2ee',`<path fill="white" d="m17 34 5-12q1-2 4-2h18q3 0 4 2l5 12Z"/>
+ <path stroke="#ffaca1" stroke-width="2" d="m27 24-4 6m9-6-4 6"/>
+ <path d="M13 29h6m32 0h6M17 45v6h7v-6m22 0v6h7v-6" fill="#222"/>
+ <rect x="14" y="32" width="42" height="15" rx="5" fill="#f26856"/>
+ <path stroke="white" stroke-width="3" d="m19 37 5 1m22 0 5-1"/><path d="M30 41h10"/>`),
+ // Renovation
+ 7:drawGoalIcon('#fff7e9',`<path fill="white" d="M17 31v20h29V31L32 18Z"/>
+ <path fill="#ffb440" d="m12 32 20-18 20 18-3 3-17-15-17 15Z"/>
+ <path fill="#ffbc51" stroke="none" d="M23 50V37h9v13Z"/><circle cx="32" cy="30" r="2.5"/>
+ <path d="M53 37h4v6l-10 2v6"/><rect x="38" y="34" width="16" height="7" rx="2" fill="#ffb440"/>
+ <rect x="45" y="48" width="4" height="9" rx="2" fill="#ffb440"/>`),
+ // Family luggage
+ 0:drawGoalIcon('#edf8f3',`<path d="M23 24v-8h10v8M18 51v3m18-3v3m9-3v3m8-3v3" stroke-width="2"/>
+ <rect x="14" y="23" width="28" height="28" rx="5" fill="white"/>
+ <path stroke="#37bd7b" stroke-width="2.5" d="M21 29v16m7-16v16m7-16v16"/>
+ <path d="M45 34v-5h7v5"/><rect x="39" y="34" width="19" height="18" rx="4" fill="#42c588"/>
+ <path stroke="white" stroke-width="2" d="M44 42h9m-7 4h5"/>`),
+ 5:goalIcons[5]
+}
+function goalIconNy(cat,isUltra){
+ return isUltra?ultraGoalIcons[cat]:goalIcons[cat]
+}
 
 function landscape(g=a,muted=false){
  const japan=g.cat===0&&/nhật/i.test(g.name)&&!muted
@@ -129,7 +184,7 @@ function landscape(g=a,muted=false){
  <path fill="#fff" d="M115 45q7-11 18-6 19-17 38 2l26 4ZM268 60q14-14 21-7 15-14 29 3l12 4Z"/>`
  const pagoda=Array.from({length:4},(_,i)=>`<g transform="translate(0 ${i*35})"><path fill="#9c3439" d="M257 54h68v35h-68z"/><path stroke="#ef9e86" stroke-width="4" d="M262 62h58m-58 9h58m-58 9h58"/><path stroke="#792637" stroke-width="5" d="M272 55v30m39-30v30"/><path fill="#2b5455" d="M228 57q47 1 64-22 19 22 63 22l-10 6H238Z"/><path fill="#7f2424" d="M237 62h109v5H237z"/></g>`).join('')
  const fuji=`<circle cx="180" cy="87" r="45" fill="#ef9991"/><path fill="#496880" d="M0 119Q88 119 173 74L290 119V160H0Z"/><path fill="#fff" d="M120 97l53-25 50 23-34-2-21-6-19 10Z"/><path fill="#f9d7cb" d="M0 111q51 41 127 29 97-13 164 26L375 120V180H0Z"/><g transform="translate(0 -4)"><path stroke="#934649" stroke-width="3" d="M292 0v50"/><path stroke="#934649" stroke-width="9" stroke-dasharray="2 3" d="M292 1v42"/>${pagoda}</g><path stroke="#986866" fill="none" stroke-width="3" d="M84 172l4-41m-3 26 10-21"/><path fill="#ffe9e4" d="M60 138q-7-14 11-13 0-15 12-9 13-12 20 5 24-1 17 16Z"/><path stroke="#39535c" fill="none" d="M58 35l9 4 3-10m-30 20 6 3 2-7"/>`
- return `<div class="scene ${muted?'pale':''}"><svg aria-hidden="true" viewBox="0 0 375 180"><path fill="#e0f7fb" d="M0 0h375v180H0z"/>${japan?fuji:coast}</svg>${g.cat?goalIcons[g.cat]:''}</div>`
+ return `<div class="scene ${muted?'pale':''}"><svg aria-hidden="true" viewBox="0 0 375 180"><path fill="#e0f7fb" d="M0 0h375v180H0z"/>${japan?fuji:coast}</svg>${g.cat?goalIconNy(g.cat,g.ultra):''}</div>`
 }
 
 const kbIcon={
@@ -213,10 +268,11 @@ function depositRatePoints(full,{early,margin}){
  return `<span class="ratePoint">${first}: <b>${ultraPercent(early)}/năm</b></span><span class="ratePoint">${later}: <b>Thả nổi +${fmt(margin)}%/năm</b></span>`
 }
 function chooseEditCategory(){
- const options=categories.map((label,i)=>btn(goalIcons[i]+label,'selectEditCategory('+i+')','category')).join('')
+ const options=goalOptionsNy('selectEditCategory')
  sheet('Tôi muốn tiết kiệm cho ...','<div class="editCategories">'+options+'</div>')
 }
 function selectEditCategory(category){
+ if(a.ultra&&a.name===goalLabelNy(a.cat))a.name=goalLabelNy(category)
  a.cat=category
  legacy(1)
 }
@@ -224,8 +280,8 @@ function entryNy(n){
  const field=({1:'name',2:'target',4:'paid'})[n],alpha=n===1
  const heading=reviewEdit?.plan?(n===2?'Tôi cần tiết kiệm':'Để bắt đầu, tôi sẽ gửi'):alpha?'Mục tiêu của tôi là':n===2?'Để thực hiện mục tiêu, tôi sẽ tiết&nbsp;kiệm':'Để khởi động kế hoạch, tôi sẽ gửi&nbsp;trước'
  const previousStep=a.ultra&&n===4?2:n-1
- const categoryEdit=alpha&&reviewEdit?btn(categories[a.cat],'chooseEditCategory()','goalCategoryEdit'):''
- oldScreen(`${categoryEdit}<h1>${heading}</h1><div class="blueInput">${alpha?'':'VND '}<input id="nyInput" maxlength="${alpha?36:16}" aria-label="${alpha?'Tên mục tiêu':'Số tiền đồng'}" inputmode="${alpha?'text':'numeric'}" placeholder="${alpha?a.cat?categories[a.cat]:'Du lịch ...':n===2?'Số tiền cần đạt':'0'}"></div>${n===4&&!a.ultra?'<p>Số tiền tối thiểu là VND '+vndNumber(openingMinimum())+'</p>':''}<div role="alert" id="warn" class="error"></div><div class="entryEnd">${alpha?landscape(a,true):n===4?'<b>Từ tài khoản</b><div class="sourceNy">'+icons[1]+' •• 3016 <span>VND 100,000,000</span></div>':''}</div>`,dial(field,n),reviewEdit?'returnToReview(false)':'legacy('+previousStep+')')
+ const categoryEdit=alpha&&reviewEdit?btn(goalLabelNy(a.cat),'chooseEditCategory()','goalCategoryEdit'):''
+ oldScreen(`${categoryEdit}<h1>${heading}</h1><div class="blueInput">${alpha?'':'VND '}<input id="nyInput" maxlength="${alpha?36:16}" aria-label="${alpha?'Tên mục tiêu':'Số tiền đồng'}" inputmode="${alpha?'text':'numeric'}" placeholder="${alpha?a.cat?goalLabelNy(a.cat):'Du lịch ...':n===2?'Số tiền cần đạt':'0'}"></div>${n===4&&!a.ultra?'<p>Số tiền tối thiểu là VND '+vndNumber(openingMinimum())+'</p>':''}<div role="alert" id="warn" class="error"></div><div class="entryEnd">${alpha?landscape(a,true):n===4?'<b>Từ tài khoản</b><div class="sourceNy">'+icons[1]+' •• 3016 <span>VND 100,000,000</span></div>':''}</div>`,dial(field,n),reviewEdit?'returnToReview(false)':'legacy('+previousStep+')')
  const e=$('#nyInput')
  e.oninput=()=>{
   a[field]=alpha?e.value:val(e)
@@ -258,7 +314,7 @@ function calendarNy(d,isAn=false){
 }
 
 
-const suggestions=[['Nhật Bản','Châu Âu','Hàn Quốc','Mỹ','Phú Quốc','Đà Lạt'],['Laptop','Điện thoại'],['Học phí','Ngoại ngữ'],['Quỹ khẩn cấp'],['Sinh nhật','Đám cưới'],[]]
+const suggestions=[['Nhật Bản','Châu Âu','Hàn Quốc','Mỹ','Phú Quốc','Đà Lạt'],['Laptop','Điện thoại'],['Học phí','Ngoại ngữ'],['Quỹ khẩn cấp'],['Sinh nhật','Đám cưới'],[],['Mua ô tô','Mua thiết bị'],['Sửa nhà','Sửa bếp']]
 const saved=[]
 let a
 let reviewEdit=null

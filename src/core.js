@@ -14,7 +14,7 @@ const ultraMinTerm=13
 const ultraMinTarget=ultraMinTerm*ultraMinMonthly
 // Annual percentages. Amount and duration bonuses apply to both deposit periods.
 const ultraTiers=[[ultraMinMonthly,0],[8*M,0.5],[10*M,1]]
-const ultraReference=7 // Assumed 12-month savings rate, not a live quote.
+const ultraReference=6.25 // Assumed 12-month savings rate, not a live quote.
 const ultraTermThreshold=24, ultraTermBonus=0.5
 function ultraRates(monthly,months,reference=ultraReference){
  const tier=ultraTiers.findLast(([min])=>monthly>=min)

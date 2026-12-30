@@ -100,7 +100,7 @@ function streakNy(){
 }
 function selectGoalNy(i){
  a.cat=i
- a.name=a.ultra?categories[i]:''
+ a.name=a.ultra?goalLabelNy(i):''
  legacy(a.ultra?2:1)
 }
 function legacy(n){
@@ -112,11 +112,11 @@ function legacy(n){
  const art=landscape()
  const goalName=esc(a.name)
  if(a.ultra&&(n===2||n===3))return ultraPlanner(n===3)
- if(n===0)return oldScreen(heading('Tôi muốn tiết kiệm cho ...')+'<div class="categories">'+categories.map((s,i)=>btn(goalIcons[i]+s,'selectGoalNy('+i+')','category')).join('')+'</div>','',prev)
+ if(n===0)return oldScreen(heading('Tôi muốn tiết kiệm cho ...')+'<div class="categories">'+goalOptionsNy('selectGoalNy')+'</div>','',prev)
 
  if(n===1||n===2||n===4)return entryNy(n)
  if(n===3)return oldScreen(heading('Tôi muốn đạt mục tiêu trong ...')+(reviewEdit?.plan?'':btn('Lãi suất tôi sẽ nhận là bao nhiêu?','faq(2)','linkNy'))+'<div class="termList">'+nyTerms.map(t=>termCardNy(t,false,'chooseTerm('+t+')')).join('')+'</div>','',prev)
- if(n===5)return oldScreen(`<div class="reviewPic">${landscape(a,true)}${goalIcons[a.cat]}</div>
+ if(n===5)return oldScreen(`<div class="reviewPic">${landscape(a,true)}${goalIconNy(a.cat,a.ultra)}</div>
  <div class="pair">${heading(goalName)}${btn('Sửa','editReview(1)','linkNy')}</div>
  <div class="summaryNy"><div class="pair"><b>Mục tiêu của bạn</b>${btn('Sửa','chooseReviewField()','linkNy')}</div>
  ${a.ultra?pair('Góp mỗi tháng',money(ultraPlanAt(a.term).monthly)):''}${pair('Số tiền cần đạt',money(a.target))}${pair('Khoản tiền gửi đầu tiên',money(a.paid))}${pair('Thời gian',a.term+' tháng')}${pair('Ngày hiệu lực',endDate(0))}${pair('Ngày kết thúc',endDate(a.term))}</div>
